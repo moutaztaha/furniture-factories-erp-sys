@@ -1,85 +1,59 @@
-# Furniture PMS — Production Management & Manufacturing Execution System
+# Furniture PMS — All-in-One Furniture Manufacturing ERP / MES (Flagship)
 
-An end-to-end **Production Management System (PMS / MES / ERP)** designed specifically for **furniture manufacturing factories**. Built as part of a broader vision to unify design, commercial operations, technical office, cutting/BOM, CNC/CAD-CAM, shop-floor execution, inventory, HR, and finance into one connected platform.
+[![CI](https://github.com/moutaztaha/furniture-pms/actions/workflows/ci.yml/badge.svg)](https://github.com/moutaztaha/furniture-pms/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
----
+> **Main Flagship Project** — An open-source **Production Management System (PMS), Manufacturing Execution System (MES), and ERP** built specifically for **furniture manufacturing factories**.
+>
+> **Vision:** One connected super-app covering the entire furniture industry lifecycle — **Design → Commercial & Online Sales → Technical Office & Parametric BOM → CAD/CAM & Screen-to-Machine CNC → Shop Floor (QR Tracking) → Quality Control → Delivery, HR & Accounting**.
 
-## Core Modules
-
-### Production & Shop Floor
-- **Orders & Precalculated Orders** — Manage customer orders, line items, specifications, priorities, and estimated production requirements.
-- **Multi-Route Workflows** — Define customizable production routes (e.g., Wood, Metal, Upholstery, Finishing, Assembly, Packing) with sequential step approvals and operator handoffs.
-- **Shop-Floor QR Tracking** — Generate QR labels and scan items directly from shop-floor stations (`WorkCenter` & `Tracking`) using a webcam or handheld scanner.
-- **Cutting Optimization** — Panel cutting optimization and cutting list preparation integrated with production orders.
-- **BOM & BOM Rules** — Parametric product configuration, BOM templates, and automated material calculation rules.
-- **Machines & Capacity Planning** — Track machine status, department workloads, and factory capacity.
-
-### Commercial, Inventory & Logistics
-- **Sales & Demand** — Sales management, demand tracking, and order amendments.
-- **Inventory & Items** — Raw material stock tracking, item catalog, and material allocations.
-- **Logistics** — Delivery scheduling, dispatch tracking, and shipment coordination.
-
-### Finance, Accounting & Compliance
-- **Accounting Suite** — Chart of Accounts, Journal Entries, Fiscal Periods, Month Close, Trial Balance, Profit & Loss, Balance Sheet, Budgets, Cost Centres, Fixed Assets, and VAT Return.
-- **Financials & Expenses** — Accounts Receivable/Payable Aging, Bank Reconciliation, Cash Accounts, Payments, Sales Invoices, Cost Variance Reports, and Expense Tracking.
-- **ZATCA E-Invoicing** — Module structure for Saudi e-invoicing workflows.
-
-### Operations, AI & Collaboration
-- **AI-Assisted Import (Excel / PDF / OCR)** — Import order sheets using local LLMs (**LM Studio** or **Ollama**) plus built-in Tesseract OCR (`eng` + `ara`).
-- **HR & Users** — Role-based access control (RBAC), department management, and employee records.
-- **Internal Chat, Alerts & Push Notifications** — Real-time Socket.IO updates, internal team chat rooms, and web push notifications.
-- **Audit Log & Automated Backups** — Activity logging and configurable scheduled backups.
-- **Bilingual UI (English / Arabic)** — Built with `i18next` and RTL support.
-- **Web, PWA & Desktop (Electron)** — Run in the browser or package as a Windows desktop app.
+If you are a developer, CAD/CAM specialist, CNC programmer, or furniture factory engineer who wants to help build the open-source ERP for furniture manufacturing, start with **[ROADMAP.md](ROADMAP.md)** and the **[open `good first issue` / `help wanted` issues](https://github.com/moutaztaha/furniture-pms/issues)**.
 
 ---
 
-## Tech Stack
+## What Is Already Built & Working Today
 
-| Layer | Technology |
-|-------|------------|
-| **Backend** | NestJS 10, Prisma ORM, Socket.IO, Swagger, Passport JWT, Tesseract.js, ExcelJS |
-| **Database** | PostgreSQL (primary) — optional SQLite offline config note in `.env.example` |
-| **Frontend** | React 18, Vite, TypeScript, Zustand, Recharts, i18next, React QR Code/Scanner |
-| **Desktop** | Electron + `electron-builder` (Windows packaging) |
-| **Shared** | Monorepo npm workspaces (`shared`, `backend`, `frontend`) |
-| **Local AI Import** | LM Studio or Ollama (optional) |
+The codebase currently includes **40+ NestJS backend modules**, a **React 18 + Vite + Electron** desktop/web frontend, bilingual **English / Arabic (RTL)** support, **mDNS LAN auto-discovery**, and interactive **Swagger API docs** at `/api/docs`.
 
----
-
-## Prerequisites
-
-- **Node.js** >= 20.x and **npm** >= 10.x
-- **PostgreSQL** >= 14.x (running locally or via Docker)
-- **Redis** (optional — used for background job queues)
-- **LM Studio** or **Ollama** (optional — for AI-assisted Excel/PDF import)
+| Domain | Status | Implemented Modules |
+|--------|--------|---------------------|
+| **Orders & Sales** | Built | `orders`, `precalculated-orders`, `sales`, `demand`, `amendments` |
+| **Parametric BOM & Rules** | Built | `bom` (formula evaluator + inference), `bom-rules` (sheet-fit checker, thickness substitution), `product-config` |
+| **Production & Workflows** | Built | `workflows` (multi-route: Wood, Metal, Finishing, etc.), `cutting`, `machines`, `capacity`, `departments` |
+| **Shop-Floor Tracking** | Built | `tracking`, `WorkCenter` UI, QR code generation & camera/scanner check-ins, real-time Socket.IO updates |
+| **Inventory & Logistics** | Built | `inventory`, `items`, `logistics` |
+| **Accounting & Financials** | Built | `accounting` (GL, Chart of Accounts, Journal Entries, Periods, Month Close, Trial Balance, P&L, Balance Sheet, VAT), `budgets`, `fixed-assets`, `bank-recon`, `expenses`, `payments`, `financials` |
+| **ZATCA E-Invoicing** | Foundation Built | `zatca` XML & QR services *(Phase 2 live Fatoora signing still open — see Roadmap)* |
+| **AI Order Import & OCR** | Built | `import` / `imports` with Tesseract OCR (`eng` + `ara`) + local LLM parsing (**LM Studio** / **Ollama**) |
+| **HR, Chat & Ops** | Built | `hr`, `users` (RBAC), `chat`, `alerts`, `push` (Web Push), `audit`, `backup`, `currency`, `reports`, `settings`, `health` |
+| **Desktop Packaging** | Built | Electron app wrapper (`frontend/electron/main.cjs`) + PWA support |
 
 ---
 
-## Installation & Setup
+## How to Get It Working (Step-by-Step)
 
-### 1. Clone the repository
+### Prerequisites
+
+- **Node.js** `>= 20.x` and **npm** `>= 10.x`
+- **PostgreSQL** `>= 14.x` (running locally or on your LAN)
+- *(Optional)* **Redis** (for background job queues)
+- *(Optional)* **LM Studio** (`http://127.0.0.1:1234/v1`) or **Ollama** (`http://127.0.0.1:11434`) for AI-assisted Excel/PDF order imports
+
+### 1. Clone & install dependencies
 
 ```bash
 git clone https://github.com/moutaztaha/furniture-pms.git
 cd furniture-pms
-```
-
-### 2. Install workspace dependencies
-
-```bash
 npm install
 ```
 
-### 3. Configure environment variables
-
-Copy `.env.example` to `.env` and update your database credentials and JWT secrets:
+### 2. Configure environment variables
 
 ```bash
 cp .env.example .env
 ```
 
-Key variables in `.env`:
+Edit `.env` with your PostgreSQL credentials and strong JWT secrets:
 
 ```env
 DATABASE_URL="postgresql://postgres:your_postgres_password@localhost:5432/pms?schema=public"
@@ -87,59 +61,94 @@ DATABASE_PROVIDER="postgresql"
 JWT_SECRET="replace-with-a-strong-random-secret"
 JWT_REFRESH_SECRET="replace-with-another-strong-random-secret"
 PORT=3000
+NODE_ENV="development"
 VITE_API_URL="http://localhost:3000/api/v1"
 VITE_WS_URL="ws://localhost:3000"
 ```
 
-### 4. Generate Prisma client, migrate & seed the database
+### 3. Create the database, generate Prisma client, migrate & seed
 
 ```bash
+createdb pms
 npm run db:generate --workspace=backend
 npm run db:migrate
 npm run db:seed
 ```
 
-> **Note on demo seed accounts:** The seed script creates local demo users (e.g., `admin@pms.local`, `manager@pms.local`, `wood.supervisor@pms.local`, `metal.supervisor@pms.local`) for quick testing. See `backend/prisma/seed.ts` for the demo defaults and **change all passwords immediately** before exposing the app to a network.
+> **Note:** On Windows without `createdb` on PATH, create the empty `pms` database in pgAdmin or `psql -U postgres -c "CREATE DATABASE pms;"`.
 
-### 5. Run the application
+### 4. Start the app
 
-**Development mode (backend + frontend together):**
+**Web Development Mode (Backend + Frontend together):**
 
 ```bash
 npm run dev
 ```
 
-- Backend API: `http://localhost:3000/api/v1`
-- Frontend UI: `http://localhost:5173` (Vite default)
+| Service | URL |
+|---------|-----|
+| **Frontend UI** | `http://localhost:5173` |
+| **Backend REST API** | `http://localhost:3000/api/v1` |
+| **Swagger API Docs** | `http://localhost:3000/api/docs` |
 
-**Production build:**
+**Electron Desktop App (Windows):**
+
+```bash
+npm run electron:dev --workspace=frontend
+# Build installer:
+npm run electron:dist --workspace=frontend
+```
+
+**Production Build:**
 
 ```bash
 npm run build
 npm run start:prod --workspace=backend
 ```
 
-**Electron Desktop App (Windows):**
+### 5. Sign in with demo seed accounts
 
-```bash
-npm run electron:dev --workspace=frontend
-# Or build Windows installer:
-npm run electron:dist --workspace=frontend
-```
+`npm run db:seed` creates local demo accounts for quick testing (see `backend/prisma/seed.ts`):
+
+- `admin@pms.local` (Full Admin)
+- `manager@pms.local` (Manager)
+- `wood.supervisor@pms.local` (Wood Route Supervisor)
+- `metal.supervisor@pms.local` (Metal Route Supervisor)
+
+> **Security:** Always change seeded passwords immediately before deploying to a shared factory LAN or internet host.
+
+### Quick Troubleshooting
+
+| Issue | Fix |
+|-------|-----|
+| **Prisma client missing / type errors** | Run `npm run db:generate --workspace=backend` |
+| **Database connection refused** | Verify PostgreSQL is running and `DATABASE_URL` in `.env` matches your host, port, user, and password |
+| **Port 3000 or 5173 already in use** | Stop the existing process or change `PORT` in `.env` (and match `VITE_API_URL` / `VITE_WS_URL`) |
+| **CORS errors in production** | Set `CORS_ORIGIN="https://your-domain.com"` when `NODE_ENV="production"` |
 
 ---
 
-## How to Use
+## What Still Needs Development & How You Can Contribute
 
-1. **Sign In** — Open the web UI and log in with your seeded account (`admin@pms.local` for full admin access).
-2. **Configure Factory Structure** — Set up departments, machines, workflow templates, and product BOM rules under **Settings**, **Workflows**, **Machines**, and **ProductConfig**.
-3. **Create or Import Orders** —
-   - Add orders manually under **Orders** or estimate materials with **PreCalculatedOrders**.
-   - Or use **Import / ImportAI** to parse Excel/PDF order sheets automatically using OCR and a local LLM (LM Studio or Ollama).
-4. **Plan Cutting & Materials** — Generate panel cutting plans in **Cutting**, review stock availability in **Inventory**, and monitor workload in **Capacity**.
-5. **Run the Shop Floor** — Operators open **WorkCenter** or **Tracking**, scan item QR codes to acknowledge, start, and complete each workflow step across Wood, Metal, and Finishing routes.
-6. **Monitor & Manage Finances** — Track real-time progress on **Dashboard** and **Reports**, review **Alerts**, and handle invoicing, expenses, budgets, and reconciliation in **Accounting** and **Financials**.
-7. **Coordinate & Back Up** — Use **Chat** for floor-to-office communication and configure scheduled database backups under **Backup**.
+This repository already runs the core factory backbone, but reaching the **complete Design-to-Machine Furniture Super-App** needs help from developers and industry specialists!
+
+1. **Design & 3D Parametric Configurator** — Browser-based cabinet/furniture builder (Three.js / React Three Fiber) wired directly to `backend/src/bom` and `bom-rules`.
+2. **Online Storefront & Customer Portal** — Public e-commerce catalog, custom quote builder, and live order-status portal.
+3. **Direct CAD/CAM & Screen-to-Machine CNC Post-Processors** — Export clean DXF, G-code, Biesse `.cix`, Homag `.mpr`, SCM `.xxl`/`.xcs`, and beam-saw `.saw`/`.ptx` files from cutting/BOM jobs.
+4. **One-Command Docker Compose Deployment** — Ready-to-run `docker-compose.yml` for PostgreSQL + Redis + Backend + Frontend *(great first issue!)*.
+5. **ZATCA Phase 2 Live Fatoora Integration** — Complete cryptographic signing, CSID onboarding, and clearance API submission on top of `backend/src/zatca`.
+6. **Offline-First Mobile / Tablet Shop-Floor App** — Resilient QR scanning and step confirmation on factory Wi-Fi dead zones.
+7. **Automated Test Coverage** — Currently **12 backend** and **9 frontend** test files across 40+ modules; expanding Jest/Vitest/Playwright coverage is high impact *(great first issue!)*.
+8. **Screenshots, Demo Walkthrough & EN/AR Localization Polish** — Capture clean UI screenshots, sample demo datasets, and refine Arabic RTL translations *(great first issue!)*.
+
+See **[ROADMAP.md](ROADMAP.md)** for full milestones, codebase entry points, and required skills, and **[CONTRIBUTING.md](CONTRIBUTING.md)** for PR guidelines.
+
+---
+
+## Ecosystem Companion Repositories
+
+- **[furniture-bom-system](https://github.com/moutaztaha/furniture-bom-system)** — Standalone Node/Express + React/Ant Design BOM, MRP, offcut & purchase-order system.
+- **[3d-ultra](https://github.com/moutaztaha/3d-ultra)** — Local NVIDIA CUDA Image-to-3D, CNC Relief Studio, part segmentation, and DXF/CAD workspace.
 
 ---
 
@@ -147,18 +156,15 @@ npm run electron:dist --workspace=frontend
 
 ```text
 furniture-pms/
-├── backend/       # NestJS API, Prisma schema & migrations, Tesseract OCR data
-├── frontend/      # React + Vite + Electron desktop UI
+├── backend/       # NestJS 10 API, 40+ ERP/MES modules, Prisma schema & migrations, Tesseract OCR
+├── frontend/      # React 18 + Vite + Electron desktop UI, EN/AR i18next, QR scanner
 ├── shared/        # Shared TypeScript types and utilities
 ├── docs/          # QA and release notes
 ├── scripts/       # Build/update helper scripts
 ├── tools/         # Utility scripts
+├── ROADMAP.md     # Detailed development roadmap & contributor tracks
 └── .env.example   # Environment variable template
 ```
-
-## Contributing
-
-Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 ## License
 
