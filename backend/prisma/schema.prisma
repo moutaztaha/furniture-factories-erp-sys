@@ -1,0 +1,2653 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                      String               @id @default(uuid())
+  tenantId                String               @default("default-tenant")
+  email                   String
+  password                String
+  name                    String
+  role                    Role                 @default(OPERATOR)
+  departmentId            String?
+  language                String               @default("en")
+  isActive                Boolean              @default(true)
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @updatedAt
+  permissions             Json?                @default("[]")
+  avatarUrl               String?
+  phone                   String?
+  auditLogs               AuditLog[]
+  chatMessages            ChatMessage[]
+  chatRoomMemberships     ChatRoomMember[]
+  importSessions          ImportSession[]
+  acknowledgedSteps       ItemWorkflowStep[]   @relation("StepAcknowledger")
+  operatedSteps           ItemWorkflowStep[]   @relation("StepOperator")
+  createdOrders           ProductionOrder[]    @relation("OrderCreator")
+  woodPanelAssignedOrders ProductionOrder[]    @relation("WoodPanelSupervisor")
+  pushSubscriptions       PushSubscription[]
+  quantityHandoffs        QuantityHandoff[]    @relation("HandoffCreator")
+  receivedHandoffs        QuantityHandoff[]    @relation("HandoffReceiver")
+  stepStatusHistories     StepStatusHistory[]
+  itemAttachments         ItemAttachment[]     @relation("ItemAttachmentUploader")
+  orderAttachments        OrderAttachment[]    @relation("OrderAttachmentUploader")
+  configuredItems         ConfiguredItem[]
+  preCalculatedOrders     PreCalculatedOrder[]
+  amendmentsRequested     OrderAmendment[]     @relation("AmendmentRequester")
+  amendmentsApproved      OrderAmendment[]     @relation("AmendmentApprover")
+  department              Department?          @relation(fields: [departmentId], references: [id])
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+  @@index([role])
+  @@index([departmentId])
+  @@map("users")
+}
+
+model Department {
+  id            String         @id @default(uuid())
+  tenantId      String         @default("default-tenant")
+  name          String
+  nameAr        String         @default("")
+  nameHi        String         @default("")
+  type          DepartmentType
+  description   String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  alerts        Alert[]        @relation("DepartmentAlerts")
+  machines      Machine[]
+  users         User[]
+  workflowSteps WorkflowStep[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+  @@index([type])
+  @@map("departments")
+}
+
+model Machine {
+  id                String             @id @default(uuid())
+  tenantId          String             @default("default-tenant")
+  name              String
+  code              String
+  departmentId      String
+  type              String
+  capacityPerHour   Int                @default(0)
+  capacityPerDay    Int                @default(0)
+  status            MachineStatus      @default(ACTIVE)
+  metadata          Json?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  alerts            Alert[]            @relation("MachineAlerts")
+  assignedItemSteps ItemWorkflowStep[] @relation("AssignedMachine")
+  capacities        MachineCapacity[]
+  department        Department         @relation(fields: [departmentId], references: [id])
+  workflowSteps     WorkflowStep[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId])
+  @@index([departmentId])
+  @@index([status])
+  @@map("machines")
+}
+
+model ProductionOrder {
+  id                           String              @id @default(uuid())
+  tenantId                     String              @default("default-tenant")
+  orderNumber                  String
+  clientName                   String
+  salesRep                     String?
+  quoteNumber                  String?
+  orderDate                    DateTime
+  dueDate                      DateTime
+  isOriginalDueDate            Boolean             @default(false)
+  completedAt                  DateTime?
+  delayReason                  String?
+  delayDepartment              String?
+  priority                     Priority            @default(MEDIUM)
+  status                       OrderStatus         @default(DRAFT)
+  notes                        String?
+  locationUrl                  String?
+  city                         String?
+  createdById                  String
+  woodPanelSupervisorId        String?
+  cogsJournalEntryId           String?             // Stage 1 — WIP→COGS transfer JE (only when wipMode='WIP')
+  createdAt                    DateTime            @default(now())
+  updatedAt                    DateTime            @updatedAt
+  alerts                       Alert[]             @relation("OrderAlerts")
+  attachments                  OrderAttachment[]
+  cuttingBatches               CuttingBatch[]
+  cuttingParts                 CuttingPart[]
+  items                        Item[]
+  configuredItems              ConfiguredItem[]
+  purchaseOrders               PurchaseOrder[]
+  deliveryNotes                DeliveryNote[]
+  salesInvoices                SalesInvoice[]
+  postedFromPreCalculatedOrder PreCalculatedOrder?
+  amendments                   OrderAmendment[]
+  createdBy                    User                @relation("OrderCreator", fields: [createdById], references: [id])
+  woodPanelSupervisor          User?               @relation("WoodPanelSupervisor", fields: [woodPanelSupervisorId], references: [id])
+
+  @@unique([tenantId, orderNumber])
+  @@index([tenantId])
+  @@index([status])
+  @@index([dueDate])
+  @@index([priority])
+  @@index([clientName])
+  @@index([woodPanelSupervisorId])
+  @@map("production_orders")
+}
+
+model OrderAttachment {
+  id         String          @id @default(uuid())
+  orderId    String
+  fileName   String
+  filePath   String
+  fileSize   Int
+  mimeType   String
+  uploadedBy String?
+  version    Int             @default(1)
+  createdAt  DateTime        @default(now())
+  order      ProductionOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  uploader   User?           @relation("OrderAttachmentUploader", fields: [uploadedBy], references: [id])
+
+  @@index([orderId])
+  @@index([orderId, version])
+  @@map("order_attachments")
+}
+
+model Item {
+  id              String             @id @default(uuid())
+  tenantId        String             @default("default-tenant")
+  orderId         String
+  importSessionId String?
+  itemLibraryId   String?
+  productName     String
+  normalizedName  String?
+  rawImportText   String?
+  type            ItemType           @default(STANDARD)
+  quantity        Int                @default(1)
+  length          Float?
+  width           Float?
+  thickness       Float?
+  color           String?
+  material        MaterialType       @default(WOOD)
+  requiredRoutes  Json?
+  notes           String?
+  currentStepId   String?            @unique
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  managerNotes    Json?
+  height          Float?
+  parentItemId    String?
+  rootItemId      String?
+  isMerged        Boolean            @default(false)
+  mergedIntoId    String?
+  sortOrder       Float?
+  sortLabel       String?
+  alerts          Alert[]            @relation("ItemAlerts")
+  attachments     ItemAttachment[]
+  configuredItem  ConfiguredItem?
+  importSession   ImportSession?     @relation(fields: [importSessionId], references: [id])
+  itemLibrary     ItemLibrary?       @relation(fields: [itemLibraryId], references: [id])
+  subProcesses    ItemSubProcess[]
+  workflowSteps   ItemWorkflowStep[]
+  order           ProductionOrder    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([orderId])
+  @@index([material])
+  @@index([itemLibraryId])
+  @@index([importSessionId])
+  @@map("items")
+}
+
+model ItemAttachment {
+  id         String   @id @default(uuid())
+  itemId     String
+  fileName   String
+  filePath   String
+  fileSize   Int
+  mimeType   String
+  uploadedBy String?
+  version    Int      @default(1)
+  createdAt  DateTime @default(now())
+  item       Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  uploader   User?    @relation("ItemAttachmentUploader", fields: [uploadedBy], references: [id])
+
+  @@index([itemId])
+  @@map("item_attachments")
+}
+
+model ItemSubProcess {
+  id             String             @id @default(uuid())
+  itemId         String
+  name           String?
+  route          ProductionRoute
+  status         SubProcessStatus   @default(PENDING)
+  startedAt      DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  item           Item               @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  steps          ItemWorkflowStep[]
+  dependentSteps StepDependency[]
+
+  @@index([itemId])
+  @@index([status])
+  @@map("item_sub_processes")
+}
+
+model Workflow {
+  id                String           @id @default(uuid())
+  tenantId          String           @default("default-tenant")
+  name              String
+  description       String?
+  isTemplate        Boolean          @default(false)
+  materialType      MaterialType?
+  route             ProductionRoute?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  familyId          String           @default(uuid())
+  version           Int              @default(1)
+  previousVersionId String?
+  isArchived        Boolean          @default(false)
+  steps             WorkflowStep[]
+  previousVersion   Workflow?        @relation("WorkflowVersionChain", fields: [previousVersionId], references: [id])
+  nextVersions      Workflow[]       @relation("WorkflowVersionChain")
+
+  @@unique([tenantId, familyId, version])
+  @@index([tenantId])
+  @@index([isTemplate])
+  @@index([familyId])
+  @@index([previousVersionId])
+  @@index([isArchived])
+  @@index([materialType])
+  @@index([route])
+  @@map("workflows")
+}
+
+model WorkflowStep {
+  id                       String             @id @default(uuid())
+  workflowId               String
+  name                     String
+  nameAr                   String             @default("")
+  nameHi                   String             @default("")
+  stepType                 StepType
+  departmentId             String
+  machineId                String?
+  sequenceOrder            Int
+  estimatedDurationMinutes Int                @default(30)
+  validStatuses            Json?
+  createdAt                DateTime           @default(now())
+  updatedAt                DateTime           @updatedAt
+  itemWorkflowSteps        ItemWorkflowStep[]
+  department               Department         @relation(fields: [departmentId], references: [id])
+  machine                  Machine?           @relation(fields: [machineId], references: [id])
+  workflow                 Workflow           @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@unique([workflowId, sequenceOrder])
+  @@index([departmentId])
+  @@index([machineId])
+  @@index([stepType])
+  @@map("workflow_steps")
+}
+
+model ItemWorkflowStep {
+  id                    String              @id @default(uuid())
+  itemId                String
+  subProcessId          String?
+  workflowStepId        String
+  stepType              StepType
+  status                StepStatus          @default(PENDING)
+  customStatus          String?
+  sequenceOrder         Int
+  acknowledgedAt        DateTime?
+  acknowledgedById      String?
+  operatorId            String?
+  assignedMachineId     String?
+  startTime             DateTime?
+  endTime               DateTime?
+  actualDurationMinutes Int?
+  qualityImages         Json?
+  qualityNotes          String?
+  notes                 String?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  completedQty          Int                 @default(0)
+  totalQty              Int                 @default(0)
+  isConsolidated        Boolean             @default(false)
+  acknowledgedBy        User?               @relation("StepAcknowledger", fields: [acknowledgedById], references: [id])
+  assignedMachine       Machine?            @relation("AssignedMachine", fields: [assignedMachineId], references: [id])
+  item                  Item                @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  operator              User?               @relation("StepOperator", fields: [operatorId], references: [id])
+  subProcess            ItemSubProcess?     @relation(fields: [subProcessId], references: [id], onDelete: Cascade)
+  workflowStep          WorkflowStep        @relation(fields: [workflowStepId], references: [id])
+  handoffs              QuantityHandoff[]
+  dependencies          StepDependency[]
+  statusHistory         StepStatusHistory[]
+
+  @@unique([itemId, workflowStepId])
+  @@index([itemId])
+  @@index([subProcessId])
+  @@index([status])
+  @@index([stepType])
+  @@index([operatorId])
+  @@index([itemId, status])
+  @@index([assignedMachineId])
+  @@map("item_workflow_steps")
+}
+
+model QuantityHandoff {
+  id            String           @id @default(uuid())
+  stepId        String
+  quantity      Int
+  type          String           @default("PRODUCED")
+  handedOffById String?
+  receivedById  String?
+  receivedAt    DateTime?
+  notes         String?
+  createdAt     DateTime         @default(now())
+  handedOffBy   User?            @relation("HandoffCreator", fields: [handedOffById], references: [id])
+  receivedBy    User?            @relation("HandoffReceiver", fields: [receivedById], references: [id])
+  step          ItemWorkflowStep @relation(fields: [stepId], references: [id], onDelete: Cascade)
+
+  @@index([stepId])
+  @@index([type])
+  @@map("quantity_handoffs")
+}
+
+model StepStatusHistory {
+  id           String           @id @default(uuid())
+  stepId       String
+  status       StepStatus
+  customStatus String?
+  notes        String?
+  createdById  String?
+  createdAt    DateTime         @default(now())
+  createdBy    User?            @relation(fields: [createdById], references: [id])
+  step         ItemWorkflowStep @relation(fields: [stepId], references: [id], onDelete: Cascade)
+
+  @@index([stepId])
+  @@map("step_status_history")
+}
+
+model StepDependency {
+  id                    String           @id @default(uuid())
+  stepId                String
+  dependsOnSubProcessId String
+  createdAt             DateTime         @default(now())
+  dependsOnSubProcess   ItemSubProcess   @relation(fields: [dependsOnSubProcessId], references: [id], onDelete: Cascade)
+  step                  ItemWorkflowStep @relation(fields: [stepId], references: [id], onDelete: Cascade)
+
+  @@unique([stepId, dependsOnSubProcessId])
+  @@index([stepId])
+  @@index([dependsOnSubProcessId])
+  @@map("step_dependencies")
+}
+
+model MachineCapacity {
+  id               String   @id @default(uuid())
+  tenantId         String   @default("default-tenant")
+  machineId        String
+  date             DateTime @db.Date
+  shiftStart       String   @default("08:00")
+  shiftEnd         String   @default("17:00")
+  availableMinutes Int      @default(480)
+  bookedMinutes    Int      @default(0)
+  efficiencyFactor Float    @default(0.85)
+  downtimeMinutes  Int      @default(0)
+  laborCount       Int      @default(1)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  machine          Machine  @relation(fields: [machineId], references: [id])
+
+  @@unique([machineId, date])
+  @@index([tenantId])
+  @@index([date])
+  @@index([machineId, date])
+  @@map("machine_capacities")
+}
+
+model Alert {
+  id           String           @id @default(uuid())
+  tenantId     String           @default("default-tenant")
+  type         AlertType
+  severity     AlertSeverity    @default(WARNING)
+  title        String
+  message      String
+  orderId      String?
+  itemId       String?
+  machineId    String?
+  isRead       Boolean          @default(false)
+  resolvedAt   DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  departmentId String?
+  department   Department?      @relation("DepartmentAlerts", fields: [departmentId], references: [id])
+  item         Item?            @relation("ItemAlerts", fields: [itemId], references: [id])
+  machine      Machine?         @relation("MachineAlerts", fields: [machineId], references: [id])
+  order        ProductionOrder? @relation("OrderAlerts", fields: [orderId], references: [id])
+
+  @@index([tenantId])
+  @@index([departmentId])
+  @@index([type])
+  @@index([severity])
+  @@index([isRead])
+  @@index([createdAt])
+  @@map("alerts")
+}
+
+model AuditLog {
+  id        String      @id @default(uuid())
+  tenantId  String      @default("default-tenant")
+  userId    String?
+  action    AuditAction
+  entity    String
+  entityId  String?
+  oldValue  Json?
+  newValue  Json?
+  ipAddress String?
+  createdAt DateTime    @default(now())
+  orderId   String?
+  user      User?       @relation(fields: [userId], references: [id])
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([entity])
+  @@index([createdAt])
+  @@index([action])
+  @@map("audit_logs")
+}
+
+model ImportSession {
+  id          String         @id @default(uuid())
+  tenantId    String         @default("default-tenant")
+  fileName    String
+  fileType    ImportFileType
+  status      ImportStatus   @default(UPLOADING)
+  rawData     String?
+  parsedData  Json?
+  errors      Json?
+  createdById String
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  aiLogs      AiRequestLog[]
+  createdBy   User           @relation(fields: [createdById], references: [id])
+  items       Item[]
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("import_sessions")
+}
+
+model ItemLibrarySequence {
+  id        String   @id @default(uuid())
+  tenantId  String   @unique
+  nextValue Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("item_library_sequences")
+}
+
+model ItemLibrary {
+  id               String               @id @default(uuid())
+  tenantId         String               @default("default-tenant")
+  itemCode         String
+  normalizedName   String
+  normalizedNameAr String?
+  productType      String
+  category         String
+  baseAttributes   Json?
+  comparisonKey    String
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  items            Item[]
+  variants         ItemLibraryVariant[]
+
+  @@unique([tenantId, itemCode])
+  @@unique([tenantId, comparisonKey])
+  @@index([tenantId, normalizedName])
+  @@index([tenantId, category])
+  @@map("item_library")
+}
+
+model ItemLibraryVariant {
+  id            String      @id @default(uuid())
+  libraryItemId String
+  color         String
+  variantKey    String
+  attributes    Json?
+  usageCount    Int         @default(0)
+  firstSeenAt   DateTime    @default(now())
+  lastSeenAt    DateTime    @default(now())
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  libraryItem   ItemLibrary @relation(fields: [libraryItemId], references: [id], onDelete: Cascade)
+
+  @@unique([libraryItemId, variantKey])
+  @@index([libraryItemId, color])
+  @@map("item_library_variants")
+}
+
+model AiRequestLog {
+  id              String         @id @default(uuid())
+  tenantId        String         @default("default-tenant")
+  importSessionId String?
+  provider        String         @default("LM_STUDIO")
+  baseUrl         String
+  model           String
+  purpose         String
+  prompt          String
+  response        String?
+  status          String
+  durationMs      Int?
+  errorMessage    String?
+  createdAt       DateTime       @default(now())
+  importSession   ImportSession? @relation(fields: [importSessionId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, createdAt])
+  @@index([importSessionId])
+  @@index([status])
+  @@map("ai_request_logs")
+}
+
+model ChatRoom {
+  id        String           @id @default(uuid())
+  tenantId  String           @default("default-tenant")
+  name      String?
+  isGroup   Boolean          @default(false)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  messages  ChatMessage[]
+  members   ChatRoomMember[]
+
+  @@index([tenantId])
+  @@map("chat_rooms")
+}
+
+model ChatRoomMember {
+  id         String   @id @default(uuid())
+  roomId     String
+  userId     String
+  lastReadAt DateTime @default(now())
+  joinedAt   DateTime @default(now())
+  room       ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id])
+
+  @@unique([roomId, userId])
+  @@index([userId])
+  @@map("chat_room_members")
+}
+
+model ChatMessage {
+  id          String           @id @default(uuid())
+  roomId      String
+  senderId    String
+  text        String?
+  createdAt   DateTime         @default(now())
+  orderNumber String           @default("")
+  attachments ChatAttachment[]
+  room        ChatRoom         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  sender      User             @relation(fields: [senderId], references: [id])
+
+  @@index([roomId, createdAt])
+  @@index([senderId])
+  @@map("chat_messages")
+}
+
+model ChatAttachment {
+  id        String      @id @default(uuid())
+  messageId String
+  fileName  String
+  filePath  String
+  fileSize  Int
+  mimeType  String
+  createdAt DateTime    @default(now())
+  message   ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@map("chat_attachments")
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+model AppSetting {
+  id            String   @id @default(uuid())
+  tenantId      String   @unique
+  operations    Json
+  notifications Json
+  regional      Json?
+  branding      Json?    // { companyNameEn, companyNameAr, subtitleEn, subtitleAr, vatNumber, logoPath, footerEn, footerAr }
+  quoteDefaults Json?    // { taxPct, deliveryTermsEn/Ar, paymentTermsEn/Ar, warrantyEn/Ar, offerValidityEn/Ar, terms: [{en, ar}] }
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("app_settings")
+}
+
+model ProductModel {
+  id                        String                   @id @default(uuid())
+  tenantId                  String                   @default("default-tenant")
+  code                      String
+  name                      String
+  nameAr                    String?
+  category                  String
+  categoryAr                String?
+  isActive                  Boolean                  @default(true)
+  imagesJson                Json? // Array of { fileName, filePath, mimeType }
+  defaultConstructionMethodId String?
+  createdAt                 DateTime                 @default(now())
+  updatedAt                 DateTime                 @updatedAt
+  bomTemplates              BomTemplate[]
+  configuredItems           ConfiguredItem[]
+  configurationGroups       ConfigurationGroup[]
+  modelRules                ModelRule[]
+  preCalculatedOrderItems   PreCalculatedOrderItem[]
+  defaultConstructionMethod ConstructionMethod?      @relation("ProductModelDefaultConstructionMethod", fields: [defaultConstructionMethodId], references: [id], onDelete: SetNull)
+
+  @@unique([tenantId, code])
+  @@index([tenantId, category])
+  @@index([defaultConstructionMethodId])
+  @@map("product_models")
+}
+
+model ConfigurationGroup {
+  id             String                 @id @default(uuid())
+  tenantId       String                 @default("default-tenant")
+  modelId        String
+  name           String
+  type           ConfigurationGroupType @default(REQUIRED)
+  inputKind      ConfigurationInputKind @default(OPTION)
+  parameterKey   String?
+  validationJson Json?
+  displayOrder   Int                    @default(0)
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  model          ProductModel           @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  options        ConfigurationOption[]
+
+  @@index([tenantId, modelId])
+  @@map("configuration_groups")
+}
+
+model ConfigurationOption {
+  id            String             @id @default(uuid())
+  tenantId      String             @default("default-tenant")
+  groupId       String
+  name          String
+  optionCode    String?
+  value         Json?
+  priceModifier Float?             @default(0)
+  displayOrder  Int                @default(0)
+  isActive      Boolean            @default(true)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  group         ConfigurationGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, groupId])
+  @@map("configuration_options")
+}
+
+model ModelRule {
+  id            String       @id @default(uuid())
+  tenantId      String       @default("default-tenant")
+  modelId       String
+  name          String?
+  conditionJson Json
+  actionJson    Json
+  isActive      Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  model         ProductModel @relation(fields: [modelId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, modelId])
+  @@map("model_rules")
+}
+
+model ConfiguredItem {
+  id              String                @id @default(uuid())
+  tenantId        String                @default("default-tenant")
+  orderId         String?
+  itemId          String?               @unique
+  modelId         String
+  bomTemplateId   String?
+  parametersJson  Json                  @default("{}")
+  optionsJson     Json                  @default("{}")
+  summaryJson     Json?
+  estimatedUnitCost Float?               @default(0)
+  sellingPrice      Float?               @default(0)
+  lineCost          Float?               @default(0)
+  lineTotal         Float?               @default(0)
+  marginPct         Float?               @default(0)
+  costingJson       Json?
+  generatedCode   String
+  quantity        Int                   @default(1)
+  createdBy       String?
+  bomSnapshotJson Json?
+  bomTemplateVersionId String?            // exact template version used for this configured item (audit string)
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  boms            MaterialRequirement[]
+  cuttingParts    CuttingPart[]
+  item            Item?                 @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  model           ProductModel          @relation(fields: [modelId], references: [id])
+  order           ProductionOrder?      @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  creator         User?                 @relation(fields: [createdBy], references: [id])
+  bomTemplate     BomTemplate?          @relation(fields: [bomTemplateId], references: [id], onDelete: SetNull)
+
+  @@unique([tenantId, generatedCode])
+  @@index([tenantId, modelId])
+  @@index([orderId])
+  @@index([bomTemplateId])
+  @@map("configured_items")
+}
+
+model ConstructionMethod {
+  id                          String          @id @default(uuid())
+  tenantId                    String          @default("default-tenant")
+  name                        String          // e.g. "Sides Over Bottom", "Top/Bottom Over Sides"
+  code                        String          // e.g. "sides_over_bottom"
+  category                    String          @default("CARCASS") // CARCASS, BACK, SHELF, PARTITION, FRONT, DRAWER_BOX, DRAWER_BOTTOM
+  description                 String?
+  isActive                    Boolean         @default(true)
+  createdAt                   DateTime        @default(now())
+  updatedAt                   DateTime        @updatedAt
+  formulas                    FormulaPreset[]
+  bomParts                    BomPart[]
+  productModelsAsDefault      ProductModel[]  @relation("ProductModelDefaultConstructionMethod")
+
+  @@unique([tenantId, code])
+  @@index([tenantId])
+  @@index([tenantId, category])
+  @@map("construction_methods")
+}
+
+model FormulaPreset {
+  id                    String             @id @default(uuid())
+  tenantId              String             @default("default-tenant")
+  constructionMethodId  String
+  dimension             String             // WIDTH, HEIGHT, QTY, DEPTH
+  name                  String             // e.g. "Side Panel Width", "Bottom Width (deduct 2×T)"
+  formula               String             // e.g. "width - 2 * thickness"
+  partCategory          String?            // optional: only show for PANEL, DOOR, etc.
+  description           String?
+  displayOrder          Int                @default(0)
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+  constructionMethod    ConstructionMethod @relation(fields: [constructionMethodId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, constructionMethodId])
+  @@map("formula_presets")
+}
+
+model BomTemplate {
+  id          String         @id @default(uuid())
+  tenantId    String         @default("default-tenant")
+  modelId     String
+  name        String
+  isActive    Boolean        @default(true)
+  // ─── Versioning ───────────────────────────────────────────
+  version           Int     @default(1)
+  familyId          String  // stable id across versions
+  previousVersionId String? // parent version
+  isArchived        Boolean @default(false)
+  // ─── Parametric capture (shared by manual entry and CAD imports) ───
+  sourceSystem           String?  // "MANUAL" | "POLYBOARD_7_09A" | other CAD
+  sourceSignature        String?  // structural hash, used to auto-route subsequent imports
+  referenceDims          Json?    // { W: 800, H: 720, D: 560, T: 18, BACK_T: 3, KICK: 80, ... }
+  parameterizationStatus String   @default("DRAFT") // DRAFT | INFERRED | VERIFIED
+  samples                Json?    // [{ dims: {W,H,D,T,...}, capturedAt, source }]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  model       ProductModel   @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  parts       BomPart[]
+  accessories BomAccessory[]
+  configuredItems ConfiguredItem[]
+
+  @@index([tenantId, modelId])
+  @@index([tenantId, sourceSignature])
+  @@index([familyId])
+  @@index([isArchived])
+  @@map("bom_templates")
+}
+
+model BomPart {
+  id                  String         @id @default(uuid())
+  tenantId            String         @default("default-tenant")
+  bomTemplateId       String
+  partName            String
+  materialId          String?
+  widthFormula        String
+  heightFormula       String
+  quantityFormula     String
+  thickness           Float?
+  edgeBand            String?        // legacy simple code
+  notes               String?
+  // ─── Manufacturing Detail ──────────────────────────────
+  partCategory        String?        // PANEL, SHELF, DOOR, DRAWER_FRONT, DRAWER_BOX, BACK, RAIL, FILLER, KICK
+  grainDirection      String?        @default("NONE") // NONE, LENGTH, WIDTH
+  depthFormula        String?        // for 3D parts (drawer boxes, etc.)
+  // Edge banding detail
+  edgeBandMaterialId  String?        // FK → Material (PVC/ABS tape)
+  edgeBandThickness   Float?         // 0.4, 1, 2 mm
+  edgeBandSides       String?        // L1, L2, W1, W2, L, W, LW, ALL
+  // Construction & clearance
+  constructionMethodId String?       // FK → ConstructionMethod
+  constructionNote     String?        // legacy code, kept for audit/backfill
+  gapTop              Float?         @default(0)
+  gapBottom           Float?         @default(0)
+  gapLeft             Float?         @default(0)
+  gapRight            Float?         @default(0)
+  gapBetween          Float?         @default(0)
+  // Placement
+  placement           String?        // INSIDE_BOX, OUTSIDE_BOX, OVERLAY, INSET, HALF_OVERLAY
+  displayOrder        Int            @default(0)
+  // ─── Part Type & Sourcing ──────────────────────────────
+  partType            String?        @default("WOOD")           // WOOD | METAL
+  sourcingStrategy    String?        @default("FABRICATE_ONLY") // FABRICATE_ONLY | STOCK_ONLY | STOCK_OR_FABRICATE
+  defaultColor        String?                                   // default paint/finish color (e.g. "RAL 9005 Black")
+  fabricationNotes    String?                                   // welding, bending, finishing instructions
+  // ─── Sheet Size Selection Rule (per-part, wood only) ───
+  sheetRuleMaxWidth   Float?         // threshold in cm. If part width ≤ this → use groupBelow. If > this → use groupAbove. NULL = no rule (use any)
+  sheetRuleGroupBelow String?        // sheet group to use when width ≤ maxWidth (e.g. "A")
+  sheetRuleGroupAbove String?        // sheet group to use when width > maxWidth (e.g. "B")
+  // ─── Labor minutes (per-operation) ────────────────────────
+  laborMinutesPerUnit           Float?  // cutting + drilling + handling per part
+  laborEdgeBandMinutesPerMeter  Float?  // minutes per linear meter of edge banding
+  laborAssemblyMinutesPerUnit   Float?  // assembly contribution per part
+  // ─── Parametric inference metadata ────────────────────────
+  formulaOrigin       String?        // MANUAL | INFERRED_LIB | INFERRED_SOLVED | IMPORTED
+  formulaConfidence   Float?         // 0..1
+  inferredSamples     Json?          // [{dims:{W,H,D,T}, observedWidth, observedHeight, observedQty}]
+  bomTemplateVersionId String?       // pinned template version id for audit (future use)
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+  bomTemplate         BomTemplate    @relation(fields: [bomTemplateId], references: [id], onDelete: Cascade)
+  conditions          BomCondition[]
+  material            Material?      @relation(fields: [materialId], references: [id], onDelete: SetNull)
+  edgeBandMaterial    Material?      @relation("edgeBandParts", fields: [edgeBandMaterialId], references: [id], onDelete: SetNull)
+  constructionMethod  ConstructionMethod? @relation(fields: [constructionMethodId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, bomTemplateId])
+  @@index([constructionMethodId])
+  @@index([materialId])
+  @@index([edgeBandMaterialId])
+  @@map("bom_parts")
+}
+
+model BomAccessory {
+  id              String      @id @default(uuid())
+  tenantId        String      @default("default-tenant")
+  bomTemplateId   String
+  materialId      String
+  quantityFormula String      @default("1")
+  notes           String?
+  conditionKey    String?
+  conditionValue  String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  bomTemplate     BomTemplate @relation(fields: [bomTemplateId], references: [id], onDelete: Cascade)
+  material        Material    @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, bomTemplateId])
+  @@index([materialId])
+  @@map("bom_accessories")
+}
+
+model BomCondition {
+  id            String             @id @default(uuid())
+  tenantId      String             @default("default-tenant")
+  bomPartId     String
+  conditionJson Json
+  action        BomConditionAction @default(INCLUDE)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  bomPart       BomPart            @relation(fields: [bomPartId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, bomPartId])
+  @@map("bom_conditions")
+}
+
+model Material {
+  id                      String                    @id @default(uuid())
+  tenantId                String                    @default("default-tenant")
+  code                    String
+  name                    String
+  category                String
+  subCategory             String?
+  unit                    String
+  thickness               Float?
+  defaultCost             Float?                    @default(0)
+  defaultSheetWidth       Float?
+  defaultSheetHeight      Float?
+  grainDirection          String?                   @default("NONE") // NONE, LENGTH, WIDTH
+  // BOM-parity extended fields
+  brand                   String?
+  description             String?
+  currentCost             Float?                    @default(0) // tracks live cost (separate from BOM defaultCost)
+  purchaseUnit            String?                   @default("pcs")
+  stockUnit               String?                   @default("pcs")
+  issueUnit               String?                   @default("pcs")
+  bomUnit                 String?                   @default("pcs")
+  purchaseToStock         Float?                    @default(1)
+  issueToStock            Float?                    @default(1)
+  bomToStock              Float?                    @default(1)
+  purchasePackSize        Float?                    @default(1)
+  unitCategory            String?                   @default("COUNT")
+  imagePath               String?
+  materialType            String?                   @default("PRODUCTION") // PRODUCTION|CONSUMABLE_TOOL|MAINTENANCE|LUBRICANT|CLEANING
+  colorVariantGroup       String?                   // groups same finished part in different colors (e.g. "METAL_LEG_A")
+  createdAt               DateTime                  @default(now())
+  updatedAt               DateTime                  @updatedAt
+  bomParts                BomPart[]
+  edgeBandParts           BomPart[]             @relation("edgeBandParts")
+  bomAccessories          BomAccessory[]
+  cuttingBatches          CuttingBatch[]
+  cuttingParts            CuttingPart[]
+  materialRequirements    MaterialRequirement[]
+  purchaseOrderItems      PurchaseOrderItem[]
+  stockLevels             StockLevel[]
+  stockMovements          StockMovement[]
+  priceHistory            MaterialPriceHistory[]
+  sheetSizes              MaterialSheetSize[]
+  RequisitionItem         RequisitionItem[]
+  MaterialRequisitionItem MaterialRequisitionItem[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId, category])
+  @@map("materials")
+}
+
+model MaterialPriceHistory {
+  id         String   @id @default(uuid())
+  tenantId   String   @default("default-tenant")
+  materialId String
+  price      Float
+  notes      String?
+  createdAt  DateTime @default(now())
+  material   Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, materialId])
+  @@map("material_price_history")
+}
+
+model MaterialSheetSize {
+  id              String   @id @default(uuid())
+  tenantId        String   @default("default-tenant")
+  materialId      String
+  widthCm         Float    // sheet width in cm (e.g. 366)
+  heightCm        Float    // sheet height in cm (e.g. 183)
+  label           String?  // display label e.g. "366×183"
+  groupLabel      String   @default("A") // group name for preference logic
+  priority        Int      @default(0)   // lower = preferred first (0 = most preferred)
+  maxPartWidthCm  Float?   // max part width (cm) this sheet handles. e.g. 280 means parts ≤280cm use this sheet. NULL = use physical sheet width
+  stockQty        Float    @default(0)   // available sheets count
+  reservedQty     Float    @default(0)   // reserved for confirmed orders
+  minStock        Float    @default(0)   // low-stock alert threshold
+  costPerSheet    Float?                 // optional cost override per sheet
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  material        Material @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  cuttingBatches  CuttingBatch[]
+
+  @@unique([tenantId, materialId, widthCm, heightCm])
+  @@index([tenantId, materialId])
+  @@map("material_sheet_sizes")
+}
+
+model CuttingPart {
+  id                  String          @id @default(uuid())
+  tenantId            String          @default("default-tenant")
+  orderId             String
+  configuredItemId    String?
+  materialId          String
+  partName            String
+  width               Float
+  height              Float
+  quantity            Int
+  thickness           Float?
+  labelJson           Json?
+  grainDirection      String?         @default("NONE") // NONE, LENGTH, WIDTH
+  // Part type & sourcing (copied from BomPart)
+  partType            String?         @default("WOOD")
+  sourcingStrategy    String?         @default("FABRICATE_ONLY")
+  defaultColor        String?
+  fabricationNotes    String?
+  // Sheet rule (copied from BomPart)
+  sheetRuleMaxWidth   Float?
+  sheetRuleGroupBelow String?
+  sheetRuleGroupAbove String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  configuredItem      ConfiguredItem? @relation(fields: [configuredItemId], references: [id], onDelete: SetNull)
+  layouts             CuttingLayout[]
+  material            Material        @relation(fields: [materialId], references: [id])
+  order               ProductionOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, orderId])
+  @@index([materialId])
+  @@map("cutting_parts")
+}
+
+model CuttingBatch {
+  id           String           @id @default(uuid())
+  tenantId     String           @default("default-tenant")
+  orderId      String?
+  materialId   String
+  sheetSizeId  String?
+  sheetWidth   Float
+  sheetHeight  Float
+  status       String           @default("draft")
+  metricsJson  Json?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  layouts      CuttingLayout[]
+  material     Material         @relation(fields: [materialId], references: [id])
+  order        ProductionOrder? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  sheetSize    MaterialSheetSize? @relation(fields: [sheetSizeId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, materialId])
+  @@index([sheetSizeId])
+  @@map("cutting_batches")
+}
+
+model CuttingLayout {
+  id          String       @id @default(uuid())
+  tenantId    String       @default("default-tenant")
+  batchId     String
+  partId      String
+  x           Float
+  y           Float
+  width       Float?       // part width at placement (mm)
+  height      Float?       // part height at placement (mm)
+  sheetIndex  Int          @default(0) // index within the batch when multiple sheets share one batch record
+  rotated     Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  batch       CuttingBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  part        CuttingPart  @relation(fields: [partId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, batchId])
+  @@index([partId])
+  @@map("cutting_layouts")
+}
+
+model StockLevel {
+  id                String   @id @default(uuid())
+  tenantId          String   @default("default-tenant")
+  materialId        String
+  quantityAvailable Float    @default(0)
+  quantityReserved  Float    @default(0)
+  quantityOnOrder   Float    @default(0)
+  locationId        String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  material          Material       @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  location          StockLocation? @relation(fields: [locationId], references: [id])
+
+  @@unique([tenantId, materialId, locationId])
+  @@map("stock_levels")
+}
+
+model StockMovement {
+  id            String            @id @default(uuid())
+  tenantId      String            @default("default-tenant")
+  materialId    String
+  type          StockMovementType
+  quantity      Float
+  referenceType String?
+  referenceId   String?
+  locationId    String?
+  createdAt     DateTime          @default(now())
+  material      Material          @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  location      StockLocation?    @relation(fields: [locationId], references: [id])
+
+  @@index([tenantId, materialId])
+  @@map("stock_movements")
+}
+
+model StockLocation {
+  id          String   @id @default(uuid())
+  tenantId    String   @default("default-tenant")
+  name        String
+  description String?
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  stockLevels   StockLevel[]
+  stockMovements StockMovement[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+  @@map("stock_locations")
+}
+
+model Supplier {
+  id             String          @id @default(uuid())
+  tenantId       String          @default("default-tenant")
+  name           String
+  contactInfo    String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  purchaseOrders PurchaseOrder[]
+
+  @@index([tenantId, name])
+  @@map("suppliers")
+}
+
+model PurchaseOrder {
+  id           String              @id @default(uuid())
+  tenantId     String              @default("default-tenant")
+  orderNumber  String?             // human-facing PO number, e.g. "PO-00012"
+  orderId      String?
+  supplierId   String
+  status       PurchaseOrderStatus @default(DRAFT)
+  expectedDate DateTime?
+  amountPaid   Float               @default(0)
+  balanceDue   Float               @default(0)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  items        PurchaseOrderItem[]
+  order        ProductionOrder?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  supplier     Supplier            @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, supplierId])
+  @@index([tenantId, orderNumber])
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderItem {
+  id              String        @id @default(uuid())
+  tenantId        String        @default("default-tenant")
+  purchaseOrderId String
+  materialId      String
+  quantity        Float
+  unitPrice       Float?        @default(0)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  material        Material      @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, purchaseOrderId])
+  @@map("purchase_order_items")
+}
+
+model MaterialRequirement {
+  id               String         @id @default(uuid())
+  tenantId         String         @default("default-tenant")
+  configuredItemId String
+  materialId       String
+  requiredQuantity Float
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  configuredItem   ConfiguredItem @relation(fields: [configuredItemId], references: [id], onDelete: Cascade)
+  material         Material       @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, configuredItemId])
+  @@index([materialId])
+  @@map("material_requirements")
+}
+
+model PreCalculatedOrder {
+  id            String                   @id @default(uuid())
+  tenantId      String                   @default("default-tenant")
+  orderNumber   String
+  customerId    String?
+  clientName    String
+  salesRep      String?
+  quoteNumber   String?
+  sourceQuotationId String?
+  orderDate     DateTime
+  dueDate       DateTime
+  priority      Priority                 @default(MEDIUM)
+  status        String                   @default("DRAFT")
+  notes         String?
+  clientMobile  String?
+  clientAddress String?
+  salesRepMobile String?
+  salesRepEmail  String?
+  createdById   String
+  postedOrderId String?                  @unique
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+  createdBy     User                     @relation(fields: [createdById], references: [id])
+  customer      Customer?                @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  items         PreCalculatedOrderItem[]
+  postedOrder   ProductionOrder?         @relation(fields: [postedOrderId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status])
+  @@index([createdById])
+  @@index([customerId])
+  @@map("pre_calculated_orders")
+}
+
+model PreCalculatedOrderItem {
+  id                   String             @id @default(uuid())
+  tenantId             String             @default("default-tenant")
+  preCalculatedOrderId String
+  modelId              String
+  quantity             Int                @default(1)
+  parametersJson       Json               @default("{}")
+  optionsJson          Json               @default("{}")
+  summaryJson          Json?
+  estimatedUnitCost    Float?             @default(0)
+  sellingPrice         Float?             @default(0)
+  lineCost             Float?             @default(0)
+  lineTotal            Float?             @default(0)
+  marginPct            Float?             @default(0)
+  laborUnitCost        Float?             @default(0)
+  costingJson          Json?
+  bomTemplateVersionId String?            // exact template version used for this item
+  substitutionsJson    Json?              // PcoSubstitutionRecord[] — rep choices from BOM-rules checkers
+  // ── Phase 4 (parametric-bom-cost spec §3.3): cached nested-cost result.
+  // nestingHash is a sha1 of the inputs that affect nesting (modelId, qty,
+  // dim overrides, material overrides, formulas, sheet sizes). When this hash
+  // matches the freshly computed hash on read, nestingResult is reused.
+  nestingHash          String?
+  nestingResult        Json?
+  nestingComputedAt    DateTime?
+  descriptionAr        String?            // Arabic description shown on quote PDF
+  itemCode             String?            // Product code shown on quote PDF
+  colorLabel           String?            // Human-readable color label
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  model                ProductModel       @relation(fields: [modelId], references: [id])
+  preCalculatedOrder   PreCalculatedOrder @relation(fields: [preCalculatedOrderId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, preCalculatedOrderId])
+  @@index([modelId])
+  @@map("pre_calculated_order_items")
+}
+
+model Suggestion {
+  id        String   @id @default(uuid())
+  tenantId  String   @default("default-tenant")
+  type      String
+  value     String
+  createdAt DateTime @default(now())
+
+  @@unique([tenantId, type, value])
+  @@index([tenantId, type])
+  @@map("suggestions")
+}
+
+model TranslationOverride {
+  id          String   @id @default(uuid())
+  tenantId    String   @default("default-tenant")
+  sourceText  String
+  sourceKey   String
+  englishText String
+  createdById String?
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([tenantId, sourceKey])
+  @@index([tenantId, sourceText])
+  @@map("translation_overrides")
+}
+
+model MaterialAlias {
+  id         String   @id @default(uuid())
+  tenantId   String   @default("default-tenant")
+  source     String   // "POLYBOARD" | "MANUAL" | other import source
+  alias      String   // original text as it appears in the import
+  materialId String   // matched material in our catalog
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([tenantId, source, alias])
+  @@index([tenantId, source])
+  @@map("material_aliases")
+}
+
+model BomRulesSettings {
+  id                   String   @id @default(uuid())
+  tenantId             String   @unique @default("default-tenant")
+  thicknessToleranceMm Float    @default(2)  // 0..10
+  maxLayers            Int      @default(2)  // 1..4
+  trimAllowanceMm      Float    @default(10) // 0..100
+  defaultLaborRateCode String?  // null → no labor applied
+  autoReserveOnPost    Boolean  @default(false) // if true, post() reserves materials
+  autoInvoiceOnPost    Boolean  @default(true)  // if true, post() creates DRAFT SalesInvoice
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@map("bom_rules_settings")
+}
+
+model BomRule {
+  id                String   @id @default(uuid())
+  tenantId          String   @default("default-tenant")
+  name              String
+  type              String   // COST_MARKUP, MATERIAL_SUBSTITUTE, THICKNESS_SUBSTITUTE, CONSTRAINT, AUTO_INCLUDE, QUANTITY_MULTIPLIER, EDGE_BAND_AUTO, GRAIN_OVERRIDE, WASTE_FACTOR
+  priority          Int      @default(10)
+  conditionKey      String?  // e.g. partName, partCategory, materialId
+  conditionOperator String?  // ==, !=, contains, startsWith, endsWith, >, <, >=, <=
+  conditionValue    String?  // value to compare
+  action            String?  // for CONSTRAINT: WARN or BLOCK; for others: descriptor
+  actionValue       String?  // markup %, target materialId, thickness, multiplier, etc.
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([tenantId, type, isActive])
+  @@map("bom_rules")
+}
+
+model LaborRate {
+  id          String   @id @default(uuid())
+  tenantId    String   @default("default-tenant")
+  code        String   // e.g. "CARPENTRY", "EDGE_BAND", "ASSEMBLY"
+  name        String
+  costPerHour Float    @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([tenantId, code])
+  @@index([tenantId, isActive])
+  @@map("labor_rates")
+}
+
+model PolyBoardImport {
+  id             String   @id @default(uuid())
+  tenantId       String   @default("default-tenant")
+  sourceFile     String
+  projectName    String?
+  status         String   @default("PENDING") // PENDING | PREVIEWED | COMMITTED | FAILED
+  rowCount       Int      @default(0)
+  matchedCount   Int      @default(0)
+  unmatchedCount Int      @default(0)
+  cabinetCount   Int      @default(0)
+  previewJson    Json?    // parsed + matched rows grouped by cabinet
+  committedAs    String?  // BOM_TEMPLATE | PCO | PRODUCTION_ORDER
+  committedId    String?  // id of the created template / PCO / order
+  errorJson      Json?
+  createdById    String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([tenantId, status])
+  @@index([tenantId, createdById])
+  @@map("polyboard_imports")
+}
+
+enum Role {
+  ADMIN
+  PRODUCTION_MANAGER
+  SUPERVISOR
+  OPERATOR
+}
+
+enum DepartmentType {
+  WOOD_PANELS
+  CARPENTRY
+  UPHOLSTERY
+  METAL_FABRICATION
+  METAL_PAINTING
+  WOOD_PAINTING
+  WAREHOUSE
+  FINISHED_PRODUCT
+  PURCHASING
+}
+
+enum MachineStatus {
+  ACTIVE
+  MAINTENANCE
+  INACTIVE
+}
+
+enum OrderStatus {
+  DRAFT
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  ON_HOLD
+  CANCELLED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum ItemType {
+  STANDARD
+  CUSTOM
+}
+
+enum ConfigurationGroupType {
+  REQUIRED
+  OPTIONAL
+}
+
+enum ConfigurationInputKind {
+  OPTION
+  NUMBER
+  TEXT
+  BOOLEAN
+}
+
+enum MaterialType {
+  WOOD
+  METAL
+  UPHOLSTERY
+  ACCESSORIES
+  MIXED
+  WAREHOUSE
+  PAINTING
+  PURCHASING
+}
+
+model MaterialCategoryDef {
+  id          String   @id @default(uuid())
+  tenantId    String   @default("default-tenant")
+  name        String
+  systemType  String?  // e.g. BOARD, EDGE_BAND, HARDWARE - to map to existing logic
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  subCategories MaterialSubCategoryDef[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+  @@map("material_categories")
+}
+
+model MaterialSubCategoryDef {
+  id          String   @id @default(uuid())
+  tenantId    String   @default("default-tenant")
+  categoryId  String
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  category MaterialCategoryDef @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, categoryId, name])
+  @@index([tenantId])
+  @@index([categoryId])
+  @@map("material_subcategories")
+}
+
+model MaterialTypeDef {
+  id          String   @id @default(uuid())
+  tenantId    String   @default("default-tenant")
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+  @@map("material_types")
+}
+
+enum BomConditionAction {
+  INCLUDE
+  EXCLUDE
+}
+
+enum StockMovementType {
+  IN
+  OUT
+  TRANSFER
+  RESERVED
+  RELEASED
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  ORDERED
+  RECEIVED
+  CANCELLED
+}
+
+enum StepStatus {
+  PENDING
+  WAIT_TO_PROCESS
+  ACKNOWLEDGED
+  QUEUED
+  IN_PROGRESS
+  COMPLETED
+  DELAYED
+  SKIPPED
+  BLOCKED
+}
+
+enum ProductionRoute {
+  WOOD
+  METAL
+  UPHOLSTERY
+  PAINTING
+  WAREHOUSE
+  PURCHASING
+}
+
+enum StepType {
+  RAW_MATERIAL_ISSUE
+  CUTTING
+  CNC_PROCESSING
+  EDGE_BANDING
+  DRILLING
+  FIRST_QC
+  ACCESSORIES_ISSUE
+  ASSEMBLY
+  FINAL_QA_PACKING
+  METAL_FABRICATION
+  METAL_PAINTING
+  UPHOLSTERY_CARPENTRY
+  UPHOLSTERY_FINISHING
+  QUALITY_CONTROL
+  PACKAGING
+  CUSTOM
+}
+
+enum SubProcessStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  ON_HOLD
+}
+
+enum AlertType {
+  DELAY_RISK
+  BOTTLENECK
+  IDLE_STAGE
+  DEADLINE_RISK
+  MACHINE_DOWN
+  QUALITY_ISSUE
+  WORKFLOW_ASSIGNED
+  ORDER_AMENDMENT
+  LOW_STOCK
+  MISSING_PRICE
+}
+
+enum AlertSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+enum ImportFileType {
+  PDF
+  EXCEL
+}
+
+enum ImportStatus {
+  UPLOADING
+  PARSING
+  REVIEW
+  IMPORTING
+  COMPLETED
+  FAILED
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  LOGOUT
+  STATUS_CHANGE
+  STEP_START
+  STEP_COMPLETE
+  STEP_ACKNOWLEDGE
+  QUALITY_ISSUE
+  IMPORT
+}
+
+model Requisition {
+  id          String            @id @default(uuid())
+  tenantId    String            @default("default-tenant")
+  requestNo   String            @unique
+  requesterId String?
+  department  String?
+  status      String            @default("DRAFT")
+  notes       String?
+  approvedBy  String?
+  issuedBy    String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  items       RequisitionItem[]
+
+  @@index([tenantId])
+  @@index([status])
+  @@map("requisitions")
+}
+
+model RequisitionItem {
+  id            String      @id @default(uuid())
+  requisitionId String
+  materialId    String
+  requestedQty  Float       @default(0)
+  approvedQty   Float       @default(0)
+  issuedQty     Float       @default(0)
+  unit          String?
+  itemStatus    String      @default("PENDING")
+  remarks       String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  requisition   Requisition @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
+  material      Material    @relation(fields: [materialId], references: [id])
+
+  @@index([requisitionId])
+  @@map("requisition_items")
+}
+
+model MaterialRequisition {
+  id            String                    @id @default(uuid())
+  tenantId      String                    @default("default-tenant")
+  requisitionNo String                    @unique
+  requestedBy   String?
+  department    String?
+  status        String                    @default("DRAFT")
+  workOrderId   String?
+  notes         String?
+  approvedBy    String?
+  issuedBy      String?
+  createdAt     DateTime                  @default(now())
+  updatedAt     DateTime                  @updatedAt
+  items         MaterialRequisitionItem[]
+
+  @@index([tenantId])
+  @@index([status])
+  @@map("material_requisitions")
+}
+
+model MaterialRequisitionItem {
+  id               String              @id @default(uuid())
+  requisitionId    String
+  materialId       String
+  salesOrderId     String?
+  salesInvoiceId   String?
+  workOrderId      String?
+  bomModelId       String?
+  requestedQty     Float               @default(0)
+  approvedQty      Float               @default(0)
+  issuedQty        Float               @default(0)
+  unit             String?
+  unitCostAtIssue  Float?
+  bomEstimatedCost Float?
+  lineCost         Float?
+  status           String              @default("PENDING")
+  notes            String?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  requisition      MaterialRequisition @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
+  material         Material            @relation(fields: [materialId], references: [id])
+
+  @@index([requisitionId])
+  @@index([salesOrderId])
+  @@map("material_requisition_items")
+}
+// ==========================================
+// Delivery Notes (Logistics)
+// ==========================================
+
+model DeliveryNote {
+  id              String           @id @default(uuid())
+  tenantId        String           @default("default-tenant")
+  deliveryNumber  String           @unique
+  orderId         String?
+  customerName    String?
+  deliveryDate    DateTime?
+  driverName      String?
+  vehicleInfo     String?
+  deliveryAddress String?
+  contactPhone    String?
+  totalItems      Int              @default(0)
+  notes           String?
+  status          String           @default("PENDING") // PENDING, PACKED, LOADED, IN_TRANSIT, DELIVERED, CANCELLED
+  deliveredAt     DateTime?
+  createdBy       String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  order           ProductionOrder? @relation(fields: [orderId], references: [id])
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([orderId])
+  @@map("delivery_notes")
+}
+
+// ==========================================
+// Accounting & General Ledger
+// ==========================================
+
+model AccountingAccount {
+  id          String                  @id @default(uuid())
+  tenantId    String                  @default("default-tenant")
+  code        String                  @unique
+  name        String
+  type        String // ASSET, LIABILITY, EQUITY, REVENUE, EXPENSE
+  isActive    Boolean                 @default(true)
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+  lines       AccountingJournalLine[]
+
+  @@index([tenantId])
+  @@map("accounting_accounts")
+}
+
+model AccountingJournalEntry {
+  id          String                  @id @default(uuid())
+  tenantId    String                  @default("default-tenant")
+  reference   String?                 // e.g. INV-001-REV
+  sourceType  String                  @default("MANUAL") // MANUAL, SALES_INVOICE, PAYROLL, OPENING_BALANCE, PERIOD_CLOSE
+  sourceId    String?                 // Link to external model ID
+  partyId     String?                 // Link to Customer/Supplier
+  description String?
+  currency    String                  @default("EGP")
+  status      String                  @default("POSTED") // POSTED, VOID
+  postingDate DateTime                @default(now())
+  voidedAt    DateTime?
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+  lines       AccountingJournalLine[]
+
+  @@index([tenantId])
+  @@index([postingDate])
+  @@index([sourceType])
+  @@map("accounting_journal_entries")
+}
+
+model AccountingJournalLine {
+  id          String                 @id @default(uuid())
+  entryId     String
+  accountId   String
+  debit       Float                  @default(0)
+  credit      Float                  @default(0)
+  description String?
+  materialId  String?
+  qty         Float?
+  unit        String?
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  entry       AccountingJournalEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account     AccountingAccount      @relation(fields: [accountId], references: [id])
+
+  @@index([entryId])
+  @@index([accountId])
+  @@map("accounting_journal_lines")
+}
+
+model AccountingPeriod {
+  id        String   @id @default(uuid())
+  tenantId  String   @default("default-tenant")
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  status    String   @default("OPEN") // OPEN, CLOSED
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("accounting_periods")
+}
+
+model AccountingSetting {
+  id        String   @id @default(uuid())
+  tenantId  String   @default("default-tenant")
+  key       String   @unique
+  value     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("accounting_settings")
+}
+
+// Stage 1 (Wave A) — centralised GL account codes + behaviour toggles.
+// One row per tenant, auto-created on first read. Holds the canonical
+// account codes every JE builder resolves against, plus the WIP / direct
+// COGS toggle, default VAT rate, and approval thresholds.
+model GeneralLedgerSettings {
+  id                        String   @id @default(uuid())
+  tenantId                  String   @unique
+  wipMode                   String   @default("WIP") // WIP | DIRECT_COGS
+  defaultVatRate            Float    @default(15)   // KSA default
+  expenseApprovalThreshold  Float    @default(1000) // SAR; per-category can override
+
+  // Canonical account code overrides (all optional — fallback to COA seed codes)
+  arAccountCode             String?
+  apAccountCode             String?
+  cashAccountCode           String?
+  bankAccountCode           String?
+  inventoryAccountCode      String?
+  wipAccountCode            String?
+  cogsAccountCode           String?
+  salesRevenueCode          String?
+  outputVatCode             String?
+  inputVatCode              String?
+  inventoryVarianceCode     String?
+  openingBalanceEquityCode  String?
+
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+
+  @@map("general_ledger_settings")
+}
+
+// ==========================================
+// Financials (Sales Invoices)
+// ==========================================
+
+model SalesInvoice {
+  id                 String             @id @default(uuid())
+  tenantId           String             @default("default-tenant")
+  invoiceNo          String             @unique
+  orderId            String?
+  customerId         String?
+  customerName       String?
+  invoiceDate        DateTime           @default(now())
+  dueDate            DateTime?
+  currency           String             @default("EGP")
+  subtotal           Float              @default(0)
+  taxRate            Float              @default(0)
+  taxAmount          Float              @default(0)
+  discountAmount     Float              @default(0)
+  totalAmount        Float              @default(0)
+  totalCost          Float              @default(0) // Estimated BOM Cost
+  grossProfit        Float              @default(0)
+  status             String             @default("DRAFT") // DRAFT, POSTED, PARTIAL, VOID, PAID
+  notes              String?
+  amountPaid         Float              @default(0)
+  balanceDue         Float              @default(0)
+  revenueJeId        String?
+  cogsJeId           String?
+  varianceJeId       String?
+  actualMaterialCost Float?             @default(0)
+  costVariance       Float?             @default(0)
+  variancePct        Float?             @default(0)
+  createdBy          String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  items              SalesInvoiceItem[]
+  order              ProductionOrder?   @relation(fields: [orderId], references: [id])
+
+  @@index([tenantId])
+  @@index([orderId])
+  @@index([status])
+  @@map("sales_invoices")
+}
+
+model SalesInvoiceItem {
+  id             String       @id @default(uuid())
+  salesInvoiceId String
+  orderItemId    String?
+  bomModelId     String?
+  description    String?
+  quantity       Float        @default(0)
+  unitCost       Float        @default(0) // Estimated unit cost
+  sellingPrice   Float        @default(0)
+  discountPct    Float        @default(0)
+  lineTotal      Float        @default(0)
+  lineCost       Float        @default(0)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  invoice        SalesInvoice @relation(fields: [salesInvoiceId], references: [id], onDelete: Cascade)
+
+  @@index([salesInvoiceId])
+  @@map("sales_invoice_items")
+}
+
+model CostVariance {
+  id           String   @id @default(uuid())
+  tenantId     String   @default("default-tenant")
+  entityType   String   // e.g. SALES_ORDER
+  entityId     String
+  estimatedCost Float    @default(0)
+  actualCost   Float    @default(0)
+  variance     Float    @default(0)
+  variancePct  Float    @default(0)
+  breakdown    String?  // JSON data
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([tenantId])
+  @@index([entityType, entityId])
+  @@map("cost_variances")
+}
+
+// ==========================================
+// Human Resources & Timesheets
+// ==========================================
+
+model Employee {
+  id             String          @id @default(uuid())
+  tenantId       String          @default("default-tenant")
+  fullName       String
+  email          String?
+  employeeCode   String?         @unique
+  department     String?
+  role           String?
+  baseSalary     Float           @default(0)
+  taxRate        Float           @default(0)
+  deductionsRate Float           @default(0)
+  isActive       Boolean         @default(true)
+  nationalId     String?
+  nationality    String?
+  isSaudi        Boolean         @default(false)
+  joinDate       DateTime?
+  exitDate       DateTime?
+  payCycle       String          @default("MONTHLY")
+  bankName       String?
+  iban           String?
+  eosbBalance    Float           @default(0)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  attendances    Attendance[]
+  leaveRequests  LeaveRequest[]
+  payrollItems   PayrollItem[]
+  timeRules      TimeRule?
+  salaryStructure SalaryStructure?
+  loans          EmployeeLoan[]
+  deductions     EmployeeDeduction[]
+  payrollLines   PayrollLine[]
+
+  @@index([tenantId])
+  @@map("hr_employees")
+}
+
+model Attendance {
+  id             String    @id @default(uuid())
+  employeeId     String
+  attendanceDate DateTime
+  checkIn        String?   // HH:mm
+  checkOut       String?   // HH:mm
+  hours          Float     @default(0)
+  source         String    @default("MANUAL")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  employee       Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@index([attendanceDate])
+  @@map("hr_attendance")
+}
+
+model TimeRule {
+  id           String   @id @default(uuid())
+  employeeId   String   @unique
+  dailyHours   Float    @default(8)
+  workStart    String?  // HH:mm
+  workEnd      String?  // HH:mm
+  graceMinutes Int      @default(0)
+  overtimeRate Float    @default(1.5)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  employee     Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("hr_time_rules")
+}
+
+model LeaveRequest {
+  id              String   @id @default(uuid())
+  tenantId        String   @default("default-tenant")
+  employeeId      String
+  type            String   // SICK, ANNUAL, UNPAID, OTHER
+  startDate       DateTime
+  endDate         DateTime
+  status          String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  reason          String?
+  attachmentUrl   String?
+  approvalStage   String   @default("MANAGER")
+  approvalHistory String?  // JSON array
+  approverRole    String?
+  approvedBy      String?
+  approvalNote    String?
+  approvedAt      DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  employee        Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([employeeId])
+  @@index([status])
+  @@map("hr_leave_requests")
+}
+
+model PayrollRun {
+  id             String        @id @default(uuid())
+  tenantId       String        @default("default-tenant")
+  runDate        DateTime      @default(now())
+  currency       String        @default("SAR")
+  description    String?
+  taxRate        Float         @default(0)
+  deductionsRate Float         @default(0)
+  status         String        @default("DRAFT") // DRAFT, POSTED, PAID
+  postedEntryId  String?       // Link to AccountingJournalEntry
+  periodFrom     DateTime?
+  periodTo       DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  items          PayrollItem[]
+  lines          PayrollLine[]
+
+  @@index([tenantId])
+  @@map("hr_payroll_runs")
+}
+
+model PayrollItem {
+  id               String     @id @default(uuid())
+  runId            String
+  employeeId       String
+  grossAmount      Float      @default(0)
+  taxAmount        Float      @default(0)
+  deductionsAmount Float      @default(0)
+  netAmount        Float      @default(0)
+  earnings         Float      @default(0)
+  deductions       Float      @default(0)
+  employerCost     Float      @default(0)
+  workedDays       Int        @default(0)
+  absentDays       Int        @default(0)
+  overtimeHours    Float      @default(0)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  run              PayrollRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  employee         Employee   @relation(fields: [employeeId], references: [id])
+
+  @@index([runId])
+  @@index([employeeId])
+  @@map("hr_payroll_items")
+}
+
+model SalaryStructure {
+  id            String    @id @default(uuid())
+  tenantId      String    @default("default-tenant")
+  employeeId    String    @unique
+  basic         Float     @default(0)
+  housing       Float     @default(0)
+  transport     Float     @default(0)
+  food          Float     @default(0)
+  otherAllowances Json?
+  effectiveFrom DateTime  @default(now())
+  effectiveTo   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  employee      Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("hr_salary_structures")
+}
+
+model EmployeeLoan {
+  id                 String    @id @default(uuid())
+  tenantId           String    @default("default-tenant")
+  employeeId         String
+  loanNumber         String
+  type               String    @default("LOAN")
+  totalAmount        Float
+  monthlyDeduction   Float
+  outstandingBalance Float
+  startDate          DateTime
+  endDate            DateTime?
+  status             String    @default("ACTIVE")
+  notes              String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  employee           Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, employeeId])
+  @@index([tenantId, status])
+  @@map("hr_employee_loans")
+}
+
+model EmployeeDeduction {
+  id          String    @id @default(uuid())
+  tenantId    String    @default("default-tenant")
+  employeeId  String
+  type        String
+  description String
+  amount      Float
+  isRecurring Boolean   @default(false)
+  appliedFrom DateTime
+  appliedTo   DateTime?
+  createdAt   DateTime  @default(now())
+  employee    Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, employeeId])
+  @@map("hr_employee_deductions")
+}
+
+model PayrollLine {
+  id         String     @id @default(uuid())
+  runId      String
+  employeeId String
+  component  String
+  type       String
+  label      String
+  labelAr    String?
+  amount     Float
+  notes      String?
+  createdAt  DateTime   @default(now())
+  run        PayrollRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  employee   Employee   @relation(fields: [employeeId], references: [id])
+
+  @@index([runId, employeeId])
+  @@map("hr_payroll_lines")
+}
+
+model Holiday {
+  id          String   @id @default(uuid())
+  tenantId    String   @default("default-tenant")
+  holidayDate DateTime
+  name        String
+  isPaid      Boolean  @default(true)
+  region      String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("hr_holidays")
+}
+
+model Insurance {
+  id                  String    @id @default(uuid())
+  tenantId            String    @default("default-tenant")
+  employeeId          String
+  provider            String?
+  policyNo            String?
+  startDate           DateTime?
+  endDate             DateTime?
+  premiumAmount       Float     @default(0)
+  companyContribution Float     @default(0)
+  employeeContribution Float    @default(0)
+  renewalReminderDate DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([tenantId])
+  @@map("hr_insurance")
+}
+
+model Allowance {
+  id                 String    @id @default(uuid())
+  tenantId           String    @default("default-tenant")
+  employeeId         String
+  type               String
+  amount             Float     @default(0)
+  recurringType      String    @default("MONTHLY") // ONCE, MONTHLY, YEARLY
+  effectiveStartDate DateTime?
+  effectiveEndDate   DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([tenantId])
+  @@map("hr_allowances")
+}
+
+
+// ==========================================
+// Sales & CRM
+// ==========================================
+
+model Customer {
+  id             String      @id @default(uuid())
+  tenantId       String      @default("default-tenant")
+  name           String
+  contactPerson  String?
+  email          String?
+  phone          String?
+  address        String?
+  taxId          String?
+  paymentTerms   String?
+  creditLimit    Float       @default(0)
+  currency       String?     @default("USD")
+  notes          String?
+  isActive       Boolean     @default(true)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  quotations     Quotation[]
+  preCalculatedOrders PreCalculatedOrder[]
+
+  @@index([tenantId])
+  @@map("sales_customers")
+}
+
+model Quotation {
+  id               String          @id @default(uuid())
+  tenantId         String          @default("default-tenant")
+  quoteNumber      String
+  customerId       String?
+  customerName     String
+  validUntil       DateTime?
+  subtotal         Float           @default(0)
+  taxRate          Float           @default(0)
+  taxAmount        Float           @default(0)
+  discountPct      Float           @default(0)
+  discountAmount   Float           @default(0)
+  totalAmount      Float           @default(0)
+  totalCost        Float           @default(0)
+  marginPct        Float           @default(0)
+  status           String          @default("DRAFT") // DRAFT, SENT, ACCEPTED, REJECTED, EXPIRED, CONVERTED
+  notes            String?
+  convertedOrderId String?
+  convertedPcoId   String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  customer         Customer?       @relation(fields: [customerId], references: [id])
+  items            QuotationItem[]
+
+  @@index([tenantId])
+  @@index([status])
+  @@map("sales_quotations")
+}
+
+model QuotationItem {
+  id            String    @id @default(uuid())
+  quotationId   String
+  description   String
+  quantity      Int       @default(1)
+  unitCost      Float     @default(0)
+  sellingPrice  Float     @default(0)
+  lineTotal     Float     @default(0)
+  lineCost      Float     @default(0)
+  quotation     Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+
+  @@index([quotationId])
+  @@map("sales_quotation_items")
+}
+model OrderSequence {
+  id        String   @id @default("singleton")
+  tenantId  String   @unique
+  nextValue Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("order_sequences")
+}
+
+// Generic auto-numbering for any document type (PO, INV, DN, REQ, MR, …).
+// One row per (tenant, scope); next value is incremented atomically.
+model DocumentSequence {
+  id        String   @id @default(uuid())
+  tenantId  String   @default("default-tenant")
+  scope     String   // "PURCHASE_ORDER", "SALES_INVOICE", "DELIVERY_NOTE", "REQUISITION", "MATERIAL_REQUISITION"
+  prefix    String   // e.g. "PO", "INV", "DN", "REQ", "MR"
+  padding   Int      @default(5)
+  nextValue Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, scope])
+  @@map("document_sequences")
+}
+
+model OrderAmendment {
+  id              String    @id @default(uuid())
+  tenantId        String    @default("default-tenant")
+  orderId         String
+  amendmentNumber String    // e.g. ORD-0042-AMD-1
+  status          String    @default("PENDING") // PENDING, APPROVED, REJECTED, APPLIED
+  reason          String
+  impactLevel     String    @default("LOW") // LOW, MEDIUM, HIGH, CRITICAL
+  changesJson     Json      // Array of item-level changes with before/after
+  costImpactJson  Json?     // Wasted materials, additional cost
+  requestedById   String
+  approvedById    String?
+  rejectionReason String?
+  appliedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  order       ProductionOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  requestedBy User            @relation("AmendmentRequester", fields: [requestedById], references: [id])
+  approvedBy  User?           @relation("AmendmentApprover", fields: [approvedById], references: [id])
+
+  @@index([tenantId])
+  @@index([orderId])
+  @@index([status])
+  @@map("order_amendments")
+}
+
+
+// ==========================================
+// Payments (Wave B — AR/AP settlement)
+// ==========================================
+
+model Payment {
+  id              String   @id @default(uuid())
+  tenantId        String   @default("default-tenant")
+  paymentNumber   String   // PAY-00001 via SequenceService
+  direction       String   // RECEIPT (from customer) | PAYMENT (to supplier)
+  paymentDate     DateTime @default(now())
+  method          String   // CASH | BANK | CHEQUE | TRANSFER
+  cashAccountId   String?  // if method = CASH/BANK, points to CashAccount (future)
+  bankReference   String?  // cheque number / transfer reference
+  partyType       String   // CUSTOMER | SUPPLIER | EMPLOYEE
+  partyId         String
+  partyName       String   // denormalised for reports
+  amount          Float
+  currency        String   @default("SAR")
+  notes           String?
+  journalEntryId  String?  // accounting hook
+  status          String   @default("POSTED") // POSTED | VOID
+  createdById     String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  allocations     PaymentAllocation[]
+
+  @@unique([tenantId, paymentNumber])
+  @@index([tenantId, direction])
+  @@index([tenantId, partyType, partyId])
+  @@map("payments")
+}
+
+model PaymentAllocation {
+  id          String   @id @default(uuid())
+  paymentId   String
+  docType     String   // SALES_INVOICE | PURCHASE_ORDER | EXPENSE
+  docId       String
+  amount      Float
+  createdAt   DateTime @default(now())
+  payment     Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([docType, docId])
+  @@map("payment_allocations")
+}
+
+// ==========================================
+// Stage 4 — Daily Expenses + Cash Accounts
+// ==========================================
+
+model CashAccount {
+  id             String   @id @default(uuid())
+  tenantId       String   @default("default-tenant")
+  name           String
+  type           String   // CASH | BANK
+  glAccountId    String   // links to AccountingAccount
+  openingBalance Float    @default(0)
+  currentBalance Float    @default(0)
+  isActive       Boolean  @default(true)
+  custodianId    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([tenantId, type])
+  @@map("cash_accounts")
+}
+
+model CashTransfer {
+  id              String   @id @default(uuid())
+  tenantId        String   @default("default-tenant")
+  transferNumber  String
+  fromAccountId   String
+  toAccountId     String
+  amount          Float
+  transferDate    DateTime @default(now())
+  notes           String?
+  journalEntryId  String?
+  createdById     String
+  createdAt       DateTime @default(now())
+
+  @@unique([tenantId, transferNumber])
+  @@map("cash_transfers")
+}
+
+model ExpenseCategory {
+  id                String   @id @default(uuid())
+  tenantId          String   @default("default-tenant")
+  name              String
+  nameAr            String?
+  glAccountId       String
+  vatDefault        Float?
+  approvalThreshold Float?
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([tenantId, name])
+  @@map("expense_categories")
+}
+
+model Expense {
+  id               String    @id @default(uuid())
+  tenantId         String    @default("default-tenant")
+  expenseNumber    String
+  expenseDate      DateTime  @default(now())
+  categoryId       String
+  description      String
+  vendorName       String?
+  paymentMethod    String    // CASH | BANK | CREDIT
+  cashAccountId    String?
+  creditorName     String?
+  amount           Float
+  vatRate          Float     @default(0)
+  vatAmount        Float     @default(0)
+  totalAmount      Float
+  currency         String    @default("SAR")
+  costCentreId     String?
+  receiptPath      String?
+  status           String    @default("PENDING") // PENDING | APPROVED | REJECTED | POSTED
+  approvalRequired Boolean   @default(false)
+  approvedById     String?
+  approvedAt       DateTime?
+  rejectedReason   String?
+  journalEntryId   String?
+  createdById      String
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([tenantId, expenseNumber])
+  @@index([tenantId, status])
+  @@index([tenantId, expenseDate])
+  @@map("expenses")
+}
+
+// ==========================================
+// Cost Centres
+// ==========================================
+
+model CostCentre {
+  id         String   @id @default(uuid())
+  tenantId   String   @default("default-tenant")
+  code       String
+  name       String
+  nameAr     String?
+  parentId   String?
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([tenantId, code])
+  @@index([tenantId])
+  @@map("cost_centres")
+}
+
+// ==========================================
+// ZATCA Phase 2 E-Invoicing
+// ==========================================
+
+model ZatcaConfig {
+  id                String   @id @default(uuid())
+  tenantId          String   @unique
+  sellerName        String
+  sellerNameAr      String
+  vatNumber         String
+  crNumber          String
+  streetAddress     String?
+  buildingNumber    String?
+  city              String?
+  postalCode        String?
+  district          String?
+  countryCode       String   @default("SA")
+  invoiceCounter    Int      @default(0)
+  previousHash      String   @default("NWZlY2ViNjZmZmM4NmYzOGQ5NTI3ODZjNmQ2OTZjNzljMmRiYzIzOWRkNGU5MWI0NjcyOWQ3M2EyN2ZiNTdlOQ==")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("zatca_config")
+}
+
+model ZatcaInvoice {
+  id              String   @id @default(uuid())
+  tenantId        String   @default("default-tenant")
+  salesInvoiceId  String
+  uuid            String   @unique
+  invoiceHash     String
+  previousHash    String
+  qrCode          String
+  xmlContent      String
+  status          String   @default("PENDING")
+  zatcaResponse   Json?
+  submittedAt     DateTime?
+  createdAt       DateTime @default(now())
+
+  @@index([tenantId, status])
+  @@index([salesInvoiceId])
+  @@map("zatca_invoices")
+}
+
+model BankStatement {
+  id              String   @id @default(uuid())
+  tenantId        String   @default("default-tenant")
+  cashAccountId   String
+  statementDate   DateTime
+  fileName        String?
+  importedAt      DateTime @default(now())
+  entries         BankStatementEntry[]
+  @@index([tenantId, cashAccountId])
+  @@map("bank_statements")
+}
+
+model BankStatementEntry {
+  id              String   @id @default(uuid())
+  statementId     String
+  transactionDate DateTime
+  valueDate       DateTime?
+  reference       String?
+  description     String
+  debit           Float    @default(0)
+  credit          Float    @default(0)
+  balance         Float?
+  matchedPaymentId String?
+  matchedExpenseId String?
+  matchStatus     String   @default("UNMATCHED")
+  notes           String?
+  createdAt       DateTime @default(now())
+  statement       BankStatement @relation(fields: [statementId], references: [id], onDelete: Cascade)
+  @@index([statementId])
+  @@index([matchStatus])
+  @@map("bank_statement_entries")
+}
+
+// ─── Fixed Assets & Depreciation ──────────────────────────────────────────────
+
+model FixedAsset {
+  id                  String   @id @default(uuid())
+  tenantId            String   @default("default-tenant")
+  assetCode           String
+  name                String
+  nameAr              String?
+  category            String   // MACHINERY | VEHICLES | FURNITURE | IT_EQUIPMENT | BUILDING
+  acquisitionDate     DateTime
+  acquisitionCost     Float
+  residualValue       Float    @default(0)
+  usefulLifeMonths    Int
+  depreciationMethod  String   @default("STRAIGHT_LINE")
+  glAssetAccountId    String
+  glDepExpAccountId   String
+  glAccumDepAccountId String
+  status              String   @default("ACTIVE")
+  accumulatedDep      Float    @default(0)
+  netBookValue        Float    @default(0)
+  lastDepDate         DateTime?
+  disposalDate        DateTime?
+  disposalAmount      Float?
+  disposalJeId        String?
+  notes               String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@unique([tenantId, assetCode])
+  @@index([tenantId, category])
+  @@index([tenantId, status])
+  @@map("fixed_assets")
+}
+
+model DepreciationRun {
+  id          String   @id @default(uuid())
+  tenantId    String   @default("default-tenant")
+  runDate     DateTime @default(now())
+  month       String   // YYYY-MM
+  totalAmount Float    @default(0)
+  assetCount  Int      @default(0)
+  jeId        String?
+  createdAt   DateTime @default(now())
+
+  @@index([tenantId, month])
+  @@map("depreciation_runs")
+}
+
+// ─── Budgets ─────────────────────────────────────────────────────────────────
+
+model Budget {
+  id          String   @id @default(uuid())
+  tenantId    String   @default("default-tenant")
+  name        String
+  fiscalYear  Int
+  status      String   @default("DRAFT")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  lines       BudgetLine[]
+
+  @@unique([tenantId, name, fiscalYear])
+  @@index([tenantId, fiscalYear])
+  @@map("budgets")
+}
+
+model BudgetLine {
+  id            String   @id @default(uuid())
+  budgetId      String
+  accountId     String
+  costCentreId  String?
+  month         Int
+  amount        Float    @default(0)
+  budget        Budget   @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+
+  @@index([budgetId, accountId])
+  @@map("budget_lines")
+}
+
+// ─── Exchange Rates (Multi-Currency) ─────────────────────────────────────────
+
+model ExchangeRate {
+  id            String   @id @default(uuid())
+  tenantId      String   @default("default-tenant")
+  fromCurrency  String
+  toCurrency    String   @default("SAR")
+  rate          Float
+  effectiveDate DateTime
+  source        String   @default("MANUAL")
+  createdAt     DateTime @default(now())
+
+  @@index([tenantId, fromCurrency, effectiveDate])
+  @@map("exchange_rates")
+}

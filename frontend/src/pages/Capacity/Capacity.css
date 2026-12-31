@@ -1,0 +1,308 @@
+/* ── Capacity Page ─────────────────────────────────────────── */
+
+.cap-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.cap-actions .select {
+  width: auto;
+  min-width: 120px;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 24px 0 12px;
+  color: var(--text-primary);
+}
+
+/* ── Bottleneck Alerts ─────────────────────────────────────── */
+
+.bottleneck-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.bottleneck-card {
+  padding: 16px;
+}
+
+.bottleneck-card.bn-critical {
+  border-left: 3px solid var(--danger) !important;
+}
+
+.bottleneck-card.bn-warning {
+  border-left: 3px solid var(--warning) !important;
+}
+
+.bn-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.bn-header h3 {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.bn-meta { margin-bottom: 10px; }
+
+.bn-stats {
+  display: flex;
+  gap: 16px;
+}
+
+.bn-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.bn-val {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.bn-label {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+/* ── Heatmap Table ─────────────────────────────────────────── */
+
+.dept-section {
+  margin-bottom: 24px;
+}
+
+.heatmap-table {
+  overflow-x: auto;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+}
+
+.heatmap-header-row,
+.heatmap-row {
+  display: flex;
+  align-items: center;
+  min-width: 700px;
+}
+
+.heatmap-header-row {
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--border-light);
+  padding: 8px 0;
+}
+
+.heatmap-row {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-light);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.heatmap-row:hover {
+  background: var(--surface-1);
+}
+
+.heatmap-label,
+.heatmap-machine {
+  width: 160px;
+  min-width: 160px;
+  padding: 0 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.heatmap-machine {
+  display: flex;
+  flex-direction: column;
+}
+
+.hm-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-transform: none;
+}
+
+.hm-code {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+}
+
+.heatmap-label:nth-child(2),
+.heatmap-avg {
+  width: 100px;
+  min-width: 100px;
+  padding: 0 8px;
+}
+
+.heatmap-avg {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.util-bar {
+  height: 6px;
+  border-radius: 3px;
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.util-text {
+  font-size: 0.75rem;
+  font-weight: 600;
+  position: relative;
+  z-index: 1;
+}
+
+.heatmap-date-label {
+  flex: 1;
+  text-align: center;
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 0 2px;
+}
+
+.heatmap-cell {
+  flex: 1;
+  text-align: center;
+  padding: 6px 2px;
+  border-radius: var(--radius-sm);
+  margin: 0 1px;
+  font-size: 0.7rem;
+}
+
+/* ── Expanded Detail ───────────────────────────────────────── */
+
+.machine-detail {
+  padding: 12px 16px 16px;
+  border-bottom: 2px solid var(--accent-primary);
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.detail-card {
+  padding: 14px;
+}
+
+.detail-card h4 {
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-bottom: 10px;
+  color: var(--text-secondary);
+}
+
+.queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.queue-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+}
+
+.qi-name {
+  flex: 1;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.qi-time {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+/* ── Day Breakdown Bars ────────────────────────────────────── */
+
+.day-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.day-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.day-date {
+  width: 90px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.day-bar-bg {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.day-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+
+.day-nums {
+  width: 70px;
+  text-align: right;
+  color: var(--text-muted);
+}
+
+/* ── Legend ─────────────────────────────────────────────────── */
+
+.heatmap-legend {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  padding: 16px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.legend-label {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  text-transform: capitalize;
+}

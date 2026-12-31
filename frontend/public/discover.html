@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PMS">
+<meta name="mobile-web-app-capable" content="yes">
+<title>PMS — Connect</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏭</text></svg>">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #0f0f1a; color: #e2e8f0;
+  }
+  .card {
+    text-align: center; padding: 2.5rem 2rem; max-width: 380px; width: 90%;
+    background: rgba(30,30,50,0.8); border: 1px solid rgba(99,102,241,0.2);
+    border-radius: 20px;
+  }
+  .logo { font-size: 3rem; margin-bottom: 0.5rem; }
+  h1 { font-size: 1.3rem; margin-bottom: 0.4rem; }
+  .sub { color: #94a3b8; font-size: 0.85rem; margin-bottom: 1.5rem; }
+  .spinner {
+    width: 48px; height: 48px; margin: 0 auto 1rem;
+    border: 4px solid rgba(99,102,241,0.2); border-top-color: #6366f1;
+    border-radius: 50%; animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .status { font-size: 0.85rem; color: #94a3b8; min-height: 1.5rem; }
+  .status.found { color: #22c55e; font-weight: 600; font-size: 1rem; }
+  .status.error { color: #ef4444; }
+  .progress-bar {
+    width: 100%; height: 4px; background: rgba(99,102,241,0.15);
+    border-radius: 4px; margin: 1rem 0; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, #6366f1, #8b5cf6);
+    border-radius: 4px; transition: width 0.3s; width: 0%;
+  }
+  .manual { margin-top: 1.5rem; }
+  .manual input {
+    width: 100%; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05);
+    color: #e2e8f0; font-size: 1rem; text-align: center; outline: none;
+  }
+  .manual input:focus { border-color: #6366f1; }
+  .manual button {
+    margin-top: 0.5rem; padding: 12px 24px; border-radius: 12px;
+    background: #6366f1; color: white; border: none; font-size: 0.95rem;
+    cursor: pointer; width: 100%; font-weight: 600;
+  }
+  .manual label { display: block; font-size: 0.75rem; color: #64748b; margin-bottom: 0.4rem; text-align: left; }
+  .retry-btn {
+    margin-top: 1rem; padding: 10px 24px; border-radius: 12px;
+    background: transparent; color: #6366f1; border: 1px solid #6366f1;
+    font-size: 0.85rem; cursor: pointer; width: 100%;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">🏭</div>
+  <h1>Majestic Office PMS</h1>
+  <p class="sub">Auto-connecting to server...</p>
+
+  <div id="searching">
+    <div class="spinner"></div>
+    <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+    <div class="status" id="status">Scanning network...</div>
+  </div>
+
+  <div id="found" class="hidden">
+    <div class="status found" id="found-msg">✓ Found!</div>
+  </div>
+
+  <div id="notfound" class="hidden">
+    <div class="status error">Server not found on this network.</div>
+    <div class="status" style="margin-top: 0.5rem;">Make sure you're on the same Wi-Fi as the PMS computer.</div>
+    <button class="retry-btn" onclick="location.reload()">🔄 Retry Scan</button>
+    <div class="manual">
+      <label>Or enter IP manually:</label>
+      <input type="text" id="manual-ip" placeholder="e.g. 10.10.11.98" inputmode="decimal">
+      <button onclick="goManual()">Connect</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================================================================
+// PMS Auto-Discovery — finds the server on any local network
+// Uses image-load technique (works from file:// and any origin)
+// ===================================================================
+
+const PORT = 5173;
+const TIMEOUT = 1500;
+const BATCH = 40;
+
+// Subnets to scan (most likely first)
+function getSubnets() {
+  const s = new Set();
+  s.add('10.10.11');  // Your factory network
+  s.add('192.168.1');
+  s.add('192.168.0');
+  s.add('10.0.0');
+  return [...s];
+}
+
+// Try to verify a host by fetching the health endpoint
+function checkHost(ip) {
+  return new Promise(resolve => {
+    const timer = setTimeout(() => resolve(null), TIMEOUT);
+
+    // Method 1: Try fetch (works when served from http://)
+    fetch(`http://${ip}:${PORT}/api/v1/health`, {
+      signal: AbortSignal.timeout(TIMEOUT),
+    })
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      clearTimeout(timer);
+      resolve(data && data.status === 'ok' ? ip : null);
+    })
+    .catch(() => {
+      clearTimeout(timer);
+      resolve(null);
+    });
+  });
+}
+
+async function discover() {
+  const statusEl = document.getElementById('status');
+  const progressEl = document.getElementById('progress');
+  const subnets = getSubnets();
+
+  let checked = 0;
+  const total = subnets.length * 254;
+
+  for (const subnet of subnets) {
+    statusEl.textContent = `Scanning ${subnet}.* ...`;
+
+    const ips = [];
+    for (let i = 1; i <= 254; i++) ips.push(`${subnet}.${i}`);
+
+    for (let b = 0; b < ips.length; b += BATCH) {
+      const chunk = ips.slice(b, b + BATCH);
+      const results = await Promise.all(chunk.map(checkHost));
+      checked += chunk.length;
+      progressEl.style.width = `${Math.round((checked / total) * 100)}%`;
+
+      const found = results.find(r => r !== null);
+      if (found) { redirectTo(found); return; }
+    }
+  }
+
+  // Not found
+  document.getElementById('searching').classList.add('hidden');
+  document.getElementById('notfound').classList.remove('hidden');
+}
+
+function redirectTo(ip) {
+  const url = `http://${ip}:${PORT}`;
+  document.getElementById('searching').classList.add('hidden');
+  document.getElementById('found').classList.remove('hidden');
+  document.getElementById('found-msg').textContent = `✓ Found at ${ip}`;
+
+  // Remember for next time
+  try { localStorage.setItem('pms-server-ip', ip); } catch(e) {}
+
+  setTimeout(() => { window.location.href = url; }, 600);
+}
+
+function goManual() {
+  const ip = document.getElementById('manual-ip').value.trim();
+  if (ip) {
+    try { localStorage.setItem('pms-server-ip', ip); } catch(e) {}
+    window.location.href = `http://${ip}:${PORT}`;
+  }
+}
+
+// === MAIN: try last known IP first (instant), then scan ===
+async function start() {
+  const statusEl = document.getElementById('status');
+
+  // 1. Try last saved IP (instant reconnection)
+  try {
+    const lastIp = localStorage.getItem('pms-server-ip');
+    if (lastIp) {
+      statusEl.textContent = `Trying ${lastIp}...`;
+      const found = await checkHost(lastIp);
+      if (found) { redirectTo(found); return; }
+    }
+  } catch(e) {}
+
+  // 2. Try current hostname (if opened from the server)
+  const h = location.hostname;
+  if (h && h !== 'localhost' && !h.startsWith('127.')) {
+    statusEl.textContent = `Trying ${h}...`;
+    const found = await checkHost(h);
+    if (found) { redirectTo(found); return; }
+  }
+
+  // 3. Full subnet scan
+  discover();
+}
+
+start();
+</script>
+</body>
+</html>

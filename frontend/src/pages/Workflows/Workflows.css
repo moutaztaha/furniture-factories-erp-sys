@@ -1,0 +1,154 @@
+/* ── Workflows Page ────────────────────────────────────────── */
+
+.wf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+  gap: 16px;
+}
+
+.wf-card {
+  padding: 20px;
+}
+
+.wf-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 8px;
+}
+
+.wf-card-header h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.wf-material {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.wf-card-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.wf-desc {
+  margin-bottom: 12px;
+}
+
+/* ── Pipeline Visualization ────────────────────────────────── */
+
+.step-pipeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 12px 0;
+}
+
+.pipeline-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  position: relative;
+}
+
+.pipeline-step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: 36px;
+  height: calc(100% - 24px);
+  width: 2px;
+  background: var(--border-color);
+}
+
+.pipeline-node {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent-gradient);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  z-index: 1;
+}
+
+.pipeline-order {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: white;
+}
+
+.pipeline-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.pipeline-name {
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.pipeline-dept {
+  margin-top: 1px;
+}
+
+.pipeline-arrow {
+  display: none;
+}
+
+.wf-footer {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-light);
+}
+
+/* ── Modal ─────────────────────────────────────────────────── */
+
+.wf-modal {
+  max-width: 960px;
+}
+
+.steps-editor {
+  margin-top: 8px;
+}
+
+.steps-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.step-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.step-number {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.step-row .input,
+.step-row .select {
+  min-width: 0;
+}

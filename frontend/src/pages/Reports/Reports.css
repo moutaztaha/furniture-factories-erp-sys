@@ -1,0 +1,343 @@
+/* ============================================================
+   Reports Page Styles
+   ============================================================ */
+
+.reports-page {
+  max-width: 1400px;
+}
+
+/* Tabs */
+.rpt-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 2px solid var(--border-color);
+  margin-bottom: 1.5rem;
+}
+
+.rpt-tab {
+  padding: 0.75rem 1.5rem;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-weight: 500;
+  font-size: 0.9rem;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: all 0.2s ease;
+}
+
+.rpt-tab:hover {
+  color: var(--text-primary);
+}
+
+.rpt-tab-active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+/* Filters */
+.rpt-filters {
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.rpt-filter-row {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.rpt-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.rpt-filter-group label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.rpt-input {
+  padding: 0.5rem 0.75rem;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  min-width: 150px;
+}
+
+.rpt-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* Summary Cards */
+.rpt-summary-cards {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.rpt-summary-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.5rem;
+  text-align: center;
+  min-width: 120px;
+  flex: 1;
+}
+
+.rpt-summary-wide {
+  max-width: 180px;
+}
+
+.rpt-summary-value {
+  display: block;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+  margin-bottom: 0.25rem;
+}
+
+.rpt-summary-label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.rpt-summary-danger .rpt-summary-value {
+  color: #ef4444;
+}
+
+/* Table */
+.rpt-table-section {
+  margin-bottom: 1.5rem;
+}
+
+.rpt-table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.rpt-table-header h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.rpt-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+
+.rpt-table th {
+  padding: 0.6rem 1rem;
+  text-align: left;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.rpt-table td {
+  padding: 0.6rem 1rem;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.rpt-table tbody tr:hover {
+  background: rgba(99, 102, 241, 0.05);
+}
+
+.rpt-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.font-mono {
+  font-family: var(--font-mono, monospace);
+  font-weight: 600;
+}
+
+.font-semibold {
+  font-weight: 600;
+}
+
+.text-danger {
+  color: #ef4444;
+}
+
+/* Priority badges */
+.rpt-priority {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.rpt-priority-urgent { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+.rpt-priority-high   { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+.rpt-priority-medium { background: rgba(99, 102, 241, 0.15); color: #6366f1; }
+.rpt-priority-low    { background: rgba(107, 114, 128, 0.15); color: #6b7280; }
+
+/* Utilization bar */
+.rpt-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 120px;
+}
+
+.rpt-bar-fill {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #6366f1, #8b5cf6);
+  flex-shrink: 0;
+  transition: width 0.3s ease;
+}
+
+.rpt-bar span {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .rpt-tabs {
+    overflow-x: auto;
+  }
+
+  .rpt-filter-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .rpt-summary-cards {
+    flex-direction: column;
+  }
+
+  .rpt-table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+.rpt-card-list {
+  display: block;
+}
+
+.rpt-tracking-card {
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+/* Print Styles (Strict Pagination Fix Override) */
+@media print {
+  @page {
+    margin: 10mm;
+    size: auto;
+  }
+
+  /* 1. Reset everything to block & auto sizes, removing ALL restrictive flex/overflow */
+  html, body, #root, .dashboard-layout, .main-content, .page-content, .reports-page {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  /* 2. Hide what isn't needed with maximum specificity */
+  .layout-sidebar,
+  .sidebar,
+  .topbar,
+  .page-header,
+  .rpt-tabs,
+  div.rpt-filters,
+  .btn,
+  button,
+  .unread-banner {
+    display: none !important;
+    height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  /* 3. Strip all colors, backgrounds, shadows to pure black/white/transparent for print engine stability */
+  * {
+    color: #000 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  /* 4. Table & Cards - specifically formatted for page breaks */
+  .rpt-card-list {
+    display: block !important;
+    width: 100% !important;
+  }
+
+  .glass-card, .rpt-tracking-card {
+    display: block !important;
+    page-break-inside: auto !important;
+    break-inside: auto !important;
+    border: none !important;
+    margin: 0 0 2rem 0 !important;
+    padding: 0 !important;
+  }
+
+  .rpt-table {
+    display: table !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  .rpt-table th {
+    border-bottom: 2px solid #ccc !important;
+  }
+  
+  .rpt-table td {
+    border-bottom: 1px solid #ccc !important;
+  }
+
+  /* Prevent row splitting over pages */
+  .rpt-table tr {
+    display: table-row !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .rpt-table th, .rpt-table td {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+}

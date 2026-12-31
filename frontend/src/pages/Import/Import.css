@@ -1,0 +1,277 @@
+/* ── Import Page ───────────────────────────────────────────── */
+
+.hidden-input {
+  display: none;
+}
+
+/* ── Upload Zone ───────────────────────────────────────────── */
+
+.upload-zone {
+  padding: 48px 32px;
+  cursor: pointer;
+  text-align: center;
+  border: 2px dashed var(--border-light);
+  transition: all 0.3s ease;
+}
+
+.upload-zone:hover {
+  border-color: var(--accent-primary);
+  background: rgba(99, 102, 241, 0.04);
+}
+
+.upload-dragging {
+  border-color: var(--accent-primary) !important;
+  background: rgba(99, 102, 241, 0.08) !important;
+  transform: scale(1.01);
+}
+
+.upload-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.upload-inner h3 {
+  font-size: 1.1rem;
+}
+
+.upload-icon {
+  color: var(--accent-primary);
+  margin-bottom: 8px;
+}
+
+.upload-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--border-light);
+  border-top-color: var(--accent-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Warnings ──────────────────────────────────────────────── */
+
+.import-warnings {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border-left: 3px solid var(--warning) !important;
+}
+
+/* ── Order Meta ────────────────────────────────────────────── */
+
+.import-meta {
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.import-meta h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 16px;
+  color: var(--text-secondary);
+}
+
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.meta-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.meta-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.meta-value {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* ── Items Table ───────────────────────────────────────────── */
+
+.import-items {
+  padding: 20px;
+}
+
+.import-items-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.import-items-header h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.import-item-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.item-desc {
+  max-width: 250px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row-deselected {
+  opacity: 0.35;
+}
+
+.row-deselected td {
+  text-decoration: line-through;
+}
+
+/* ── Editable Inline Inputs ────────────────────────────────── */
+
+.import-edit-input,
+.import-edit-select,
+.import-edit-textarea {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 4px);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-family: inherit;
+  transition: all 0.2s ease;
+}
+
+.import-edit-input:hover,
+.import-edit-select:hover,
+.import-edit-textarea:hover {
+  border-color: var(--border-color);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.import-edit-input:focus,
+.import-edit-select:focus,
+.import-edit-textarea:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  background: rgba(99, 102, 241, 0.06);
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15);
+}
+
+.import-edit-desc {
+  font-weight: 500;
+  min-width: 160px;
+}
+
+.import-edit-num {
+  text-align: center;
+  max-width: 70px;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.import-edit-num::-webkit-inner-spin-button,
+.import-edit-num::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.import-edit-select {
+  cursor: pointer;
+  appearance: auto;
+  min-width: 100px;
+}
+
+.import-edit-textarea {
+  resize: vertical;
+  min-height: 28px;
+  line-height: 1.4;
+}
+
+.import-edit-input::placeholder,
+.import-edit-textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 0.5;
+}
+
+/* ── Reset Button ──────────────────────────────────────────── */
+
+.import-reset-btn {
+  padding: 2px;
+  opacity: 0.35;
+  transition: opacity 0.2s ease;
+}
+
+.import-reset-btn:hover {
+  opacity: 1;
+}
+
+/* ── Merged Row Indicator ──────────────────────────────────── */
+
+.row-merged {
+  background: rgba(99, 102, 241, 0.04) !important;
+}
+
+.row-merged td:first-child {
+  position: relative;
+}
+
+.row-merged td:first-child::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 3px;
+  background: linear-gradient(180deg, #6366f1, #8b5cf6);
+  border-radius: 2px;
+}
+
+.merged-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  background: rgba(99, 102, 241, 0.15);
+  color: #818cf8;
+  white-space: nowrap;
+}
+
+/* ── Responsive ────────────────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .import-items-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .import-item-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}

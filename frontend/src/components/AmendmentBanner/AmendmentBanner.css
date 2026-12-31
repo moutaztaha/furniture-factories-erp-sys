@@ -1,0 +1,228 @@
+/* ─── Amendment Banner — loud, persistent overlay ─────────── */
+
+.amendment-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 2rem;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+  animation: amendFadeIn 0.3s ease;
+}
+
+@keyframes amendFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.amendment-banner {
+  width: min(92vw, 800px);
+  background: linear-gradient(135deg, #1e1e2e 0%, #2a1a2e 100%);
+  border: 3px solid transparent;
+  border-image: linear-gradient(90deg, #ef4444, #f59e0b, #ef4444) 1;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow:
+    0 0 40px rgba(239, 68, 68, 0.3),
+    0 0 80px rgba(239, 68, 68, 0.1);
+  animation: amendPulse 2s ease-in-out infinite;
+}
+
+@keyframes amendPulse {
+  0%, 100% { box-shadow: 0 0 40px rgba(239, 68, 68, 0.3), 0 0 80px rgba(239, 68, 68, 0.1); }
+  50%      { box-shadow: 0 0 60px rgba(239, 68, 68, 0.5), 0 0 120px rgba(239, 68, 68, 0.2); }
+}
+
+.amendment-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0.25), rgba(245, 158, 11, 0.15));
+  border-bottom: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.amendment-header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.amendment-header .warn-icon {
+  font-size: 2rem;
+  animation: warnShake 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes warnShake {
+  from { transform: rotate(-5deg); }
+  to   { transform: rotate(5deg); }
+}
+
+.amendment-header h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: #fbbf24;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.amendment-header .order-num {
+  font-size: 1.1rem;
+  color: #f87171;
+  font-weight: 700;
+}
+
+.amendment-body {
+  padding: 1.25rem 1.5rem;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+.amendment-meta {
+  display: flex;
+  gap: 2rem;
+  margin-bottom: 1rem;
+  font-size: 0.85rem;
+  color: #94a3b8;
+}
+
+.amendment-meta strong {
+  color: #e2e8f0;
+}
+
+.amendment-severity {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.amendment-severity.critical {
+  background: rgba(239, 68, 68, 0.2);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.amendment-severity.warning {
+  background: rgba(245, 158, 11, 0.2);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.amendment-reason {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.88rem;
+  color: #e2e8f0;
+  border-left: 4px solid #f59e0b;
+}
+
+.amendment-reason span {
+  color: #94a3b8;
+  font-size: 0.78rem;
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+/* ── Diff Table ─────────────────────────────────────────── */
+
+.amendment-diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  margin-top: 0.5rem;
+}
+
+.amendment-diff-table th {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  font-weight: 700;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #94a3b8;
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.amendment-diff-table td {
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  color: #e2e8f0;
+}
+
+.amendment-diff-table tr:last-child td {
+  border-bottom: none;
+}
+
+.diff-old {
+  color: #ef4444 !important;
+  text-decoration: line-through;
+  opacity: 0.8;
+}
+
+.diff-new {
+  color: #22c55e !important;
+  font-weight: 700;
+}
+
+.diff-status {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.diff-status.not-started {
+  background: rgba(99, 102, 241, 0.15);
+  color: #818cf8;
+}
+
+.diff-status.in-progress {
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+}
+
+.diff-status.completed {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+}
+
+/* ── Footer ─────────────────────────────────────────────── */
+
+.amendment-footer {
+  padding: 1rem 1.5rem;
+  background: rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.btn-acknowledge {
+  padding: 0.6rem 1.5rem;
+  border: 2px solid #f59e0b;
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+  font-weight: 700;
+  font-size: 0.88rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-acknowledge:hover {
+  background: rgba(245, 158, 11, 0.3);
+  transform: translateY(-1px);
+}

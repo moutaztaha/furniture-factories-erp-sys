@@ -1,0 +1,253 @@
+.ops-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.ops-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.25rem;
+}
+
+.ops-card {
+  padding: 1.5rem;
+}
+
+.ops-card-wide {
+  grid-column: 1 / -1;
+}
+
+.ops-card-header {
+  margin-bottom: 1rem;
+}
+
+.ops-card-header h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.1rem;
+}
+
+.ops-setting-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ops-setting-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.02);
+  cursor: pointer;
+}
+
+.ops-setting-copy {
+  flex: 1;
+}
+
+.ops-setting-title {
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.ops-setting-description {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.ops-switch {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.ops-switch input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ops-switch-track {
+  display: inline-flex;
+  align-items: center;
+  width: 52px;
+  height: 30px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.35);
+  transition: background 0.2s ease;
+}
+
+.ops-switch-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.35);
+  transform: translateX(0);
+  transition: transform 0.2s ease;
+}
+
+.ops-switch-on .ops-switch-track {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+}
+
+.ops-switch-on .ops-switch-thumb {
+  transform: translateX(22px);
+}
+
+.ops-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ops-danger-card {
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.ops-danger-list {
+  margin: 0 0 1rem 1rem;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+.ops-library-toolbar,
+.ops-library-form {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.ops-validation-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.4rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ops-validation-success {
+  background: rgba(16, 185, 129, 0.14);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.ops-validation-warning {
+  background: rgba(245, 158, 11, 0.14);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.ops-validation-danger {
+  background: rgba(239, 68, 68, 0.14);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+}
+
+.ops-validation-muted {
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text-muted);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.ops-item-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.ops-library-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ops-library-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.ops-library-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.ops-inline-edit {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ops-inline-item-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.ops-arabic-row {
+  margin-top: 0.25rem;
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  direction: rtl;
+  text-align: right;
+}
+
+.ops-library-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.ops-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+@media (max-width: 768px) {
+  .ops-card {
+    padding: 1rem;
+  }
+
+  .ops-setting-row {
+    padding: 0.9rem;
+  }
+
+  .ops-library-toolbar,
+  .ops-library-form,
+  .ops-library-row,
+  .ops-library-actions,
+  .ops-pagination {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ops-item-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ops-inline-edit {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ops-inline-item-grid {
+    grid-template-columns: 1fr;
+  }
+}

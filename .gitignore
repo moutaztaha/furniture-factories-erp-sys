@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+
+# Builds & caches
+dist/
+build/
+*.tsbuildinfo
+.vite/
+storybook-static/
+release/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+*.lic
+
+# Databases & backups
+*.db
+*.sqlite
+*.sqlite3
+backups/
+uploads/
+.update-snapshots/
+
+# Logs & temp
+*.log
+npm-debug.log*
+scratch/
+coverage/
+.codex-logs/
+
+# Client/data exports
+*.zip
+*.xlsx
+*.xls
+all_clients.csv
+extracted_clients_and_colors.json
+
+# IDE / OS
+.vscode/
+.idea/
+.claude/
+.kiro/
+.DS_Store
+Thumbs.db
