@@ -6,13 +6,9 @@ Every track below lists what exists today, what still needs to be built, where t
 
 ---
 
-## Track 1: One-Command Docker & Deployment Setup *(Good First Issue)*
-- **Current state:** Local setup requires installing Node.js and PostgreSQL manually.
-- **Needs development:**
-  - `docker-compose.yml` bundling PostgreSQL 16, Redis 7, NestJS backend, and Nginx-served frontend.
-  - Multi-stage `Dockerfile`s for `backend/` and `frontend/`.
-  - Automatic `prisma migrate deploy` + optional seed flag on startup.
-- **Skills:** Docker, Docker Compose, Nginx, GitHub Actions.
+## Track 1: One-Command Docker & Deployment Setup *(Completed)*
+- **Status:** **Done!** Run `docker compose up --build` to start PostgreSQL 16, Redis 7, NestJS backend (auto-migrations + optional `AUTO_SEED=true`), and Nginx-served React frontend — verified on every push by the `docker-smoke` CI job.
+- **Future enhancements:** Optional HTTPS reverse-proxy profile (Caddy/Traefik) and published GHCR container images.
 
 ---
 

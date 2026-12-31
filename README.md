@@ -32,7 +32,34 @@ The codebase currently includes **40+ NestJS backend modules**, a **React 18 + V
 
 ## How to Get It Working (Step-by-Step)
 
-### Prerequisites
+### Option A: One-Command Docker Compose (Recommended)
+
+Requires only **[Docker Desktop](https://www.docker.com/products/docker-desktop/)** (or Docker Engine + Compose v2) — no manual PostgreSQL or Node.js setup required.
+
+```bash
+git clone https://github.com/moutaztaha/furniture-factories-erp-sys.git
+cd furniture-factories-erp-sys
+docker compose up --build
+```
+
+On first startup, Docker automatically starts **PostgreSQL 16**, **Redis 7**, the **NestJS backend** (applying all Prisma migrations and running the idempotent demo seed), and the **Nginx-served React frontend**:
+
+| Service | URL |
+|---------|-----|
+| **Frontend UI** | `http://localhost:8080` |
+| **Backend REST API** | `http://localhost:3000/api/v1` |
+| **Swagger API Docs** | `http://localhost:3000/api/docs` |
+| **Health Check** | `http://localhost:3000/api/v1/health` |
+
+Default demo admin login (change immediately before production use): `admin@pms.local` / `admin123`.
+
+> **Customizing credentials:** Override `POSTGRES_PASSWORD`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `FRONTEND_PORT`, `BACKEND_PORT`, or `AUTO_SEED=false` in a local `.env` file or shell environment before running `docker compose up`. Stop with `docker compose down` (add `-v` to wipe database volumes).
+
+---
+
+### Option B: Manual Local Development
+
+#### Prerequisites
 
 - **Node.js** `>= 20.x` and **npm** `>= 10.x`
 - **PostgreSQL** `>= 14.x` (running locally or on your LAN)
@@ -135,7 +162,7 @@ This repository already runs the core factory backbone, but reaching the **compl
 1. **Design & 3D Parametric Configurator** — Browser-based cabinet/furniture builder (Three.js / React Three Fiber) wired directly to `backend/src/bom` and `bom-rules`.
 2. **Online Storefront & Customer Portal** — Public e-commerce catalog, custom quote builder, and live order-status portal.
 3. **Direct CAD/CAM & Screen-to-Machine CNC Post-Processors** — Export clean DXF, G-code, Biesse `.cix`, Homag `.mpr`, SCM `.xxl`/`.xcs`, and beam-saw `.saw`/`.ptx` files from cutting/BOM jobs.
-4. **One-Command Docker Compose Deployment** — Ready-to-run `docker-compose.yml` for PostgreSQL + Redis + Backend + Frontend *(great first issue!)*.
+4. **~~One-Command Docker Compose Deployment~~** — **Done!** Run `docker compose up --build` (verified in CI).
 5. **ZATCA Phase 2 Live Fatoora Integration** — Complete cryptographic signing, CSID onboarding, and clearance API submission on top of `backend/src/zatca`.
 6. **Offline-First Mobile / Tablet Shop-Floor App** — Resilient QR scanning and step confirmation on factory Wi-Fi dead zones.
 7. **Automated Test Coverage** — Currently **12 backend** and **9 frontend** test files across 40+ modules; expanding Jest/Vitest/Playwright coverage is high impact *(great first issue!)*.
