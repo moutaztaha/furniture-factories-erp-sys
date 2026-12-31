@@ -1,6 +1,6 @@
-# Furniture PMS — Development Roadmap & Contributor Guide
+# Furniture Factories ERP System — Development Roadmap & Contributor Guide
 
-Our goal is to evolve **Furniture PMS** into the open-source **all-in-one ERP / MES Super-App for the furniture industry** — linking **Design → Commercial & Online Sales → Technical Office → CAD/CAM & CNC → Shop Floor → Quality Control → Finance & Delivery**.
+Our goal is to evolve **Furniture Factories ERP System** into the open-source **all-in-one ERP / MES Super-App for the furniture industry** — linking **Design → Commercial & Online Sales → Technical Office → CAD/CAM & CNC → Shop Floor → Quality Control → Finance & Delivery**.
 
 Every track below lists what exists today, what still needs to be built, where to look in the codebase, and the skills that help most.
 
@@ -94,6 +94,6 @@ Every track below lists what exists today, what still needs to be built, where t
 
 ## How to Claim a Task
 
-1. Browse **[GitHub Issues](https://github.com/moutaztaha/furniture-pms/issues)** — start with anything labeled `good first issue` or `help wanted`.
+1. Browse **[GitHub Issues](https://github.com/moutaztaha/furniture-factories-erp-sys/issues)** — start with anything labeled `good first issue` or `help wanted`.
 2. Comment on the issue to avoid duplicate work.
 3. Open a draft PR early if you want architecture feedback from a factory production perspective!

@@ -1,13 +1,13 @@
-# Furniture PMS — All-in-One Furniture Manufacturing ERP / MES (Flagship)
+# Furniture Factories ERP System (Flagship)
 
-[![CI](https://github.com/moutaztaha/furniture-pms/actions/workflows/ci.yml/badge.svg)](https://github.com/moutaztaha/furniture-pms/actions/workflows/ci.yml)
+[![CI](https://github.com/moutaztaha/furniture-factories-erp-sys/actions/workflows/ci.yml/badge.svg)](https://github.com/moutaztaha/furniture-factories-erp-sys/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 > **Main Flagship Project** — An open-source **Production Management System (PMS), Manufacturing Execution System (MES), and ERP** built specifically for **furniture manufacturing factories**.
 >
 > **Vision:** One connected super-app covering the entire furniture industry lifecycle — **Design → Commercial & Online Sales → Technical Office & Parametric BOM → CAD/CAM & Screen-to-Machine CNC → Shop Floor (QR Tracking) → Quality Control → Delivery, HR & Accounting**.
 
-If you are a developer, CAD/CAM specialist, CNC programmer, or furniture factory engineer who wants to help build the open-source ERP for furniture manufacturing, start with **[ROADMAP.md](ROADMAP.md)** and the **[open `good first issue` / `help wanted` issues](https://github.com/moutaztaha/furniture-pms/issues)**.
+If you are a developer, CAD/CAM specialist, CNC programmer, or furniture factory engineer who wants to help build the open-source ERP for furniture manufacturing, start with **[ROADMAP.md](ROADMAP.md)** and the **[open `good first issue` / `help wanted` issues](https://github.com/moutaztaha/furniture-factories-erp-sys/issues)**.
 
 ---
 
@@ -42,8 +42,8 @@ The codebase currently includes **40+ NestJS backend modules**, a **React 18 + V
 ### 1. Clone & install dependencies
 
 ```bash
-git clone https://github.com/moutaztaha/furniture-pms.git
-cd furniture-pms
+git clone https://github.com/moutaztaha/furniture-factories-erp-sys.git
+cd furniture-factories-erp-sys
 npm install
 ```
 
@@ -155,7 +155,7 @@ See **[ROADMAP.md](ROADMAP.md)** for full milestones, codebase entry points, and
 ## Project Structure
 
 ```text
-furniture-pms/
+furniture-factories-erp-sys/
 ├── backend/       # NestJS 10 API, 40+ ERP/MES modules, Prisma schema & migrations, Tesseract OCR
 ├── frontend/      # React 18 + Vite + Electron desktop UI, EN/AR i18next, QR scanner
 ├── shared/        # Shared TypeScript types and utilities

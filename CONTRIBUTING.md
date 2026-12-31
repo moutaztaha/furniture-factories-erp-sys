@@ -1,6 +1,6 @@
-# Contributing to Furniture PMS
+# Contributing to Furniture Factories ERP System
 
-Thank you for contributing to Furniture PMS!
+Thank you for contributing to Furniture Factories ERP System!
 
 ## Getting Started
 
