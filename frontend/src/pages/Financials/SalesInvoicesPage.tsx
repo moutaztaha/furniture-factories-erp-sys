@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { accountingApi } from '../../api/accounting';
 import { financialsApi, SalesInvoice } from '../../api/financials';
 import { FiPlus, FiDollarSign, FiFileText } from 'react-icons/fi';
 import { useRuntimeSettingsStore } from '../../store/runtimeSettingsStore';
@@ -8,6 +9,7 @@ export const SalesInvoicesPage: React.FC = () => {
   const [invoices, setInvoices] = useState<SalesInvoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const [defaultVatRate, setDefaultVatRate] = useState<number>();
   const { settings } = useRuntimeSettingsStore();
   const currency = settings.regional.currency;
   
@@ -15,7 +17,7 @@ export const SalesInvoicesPage: React.FC = () => {
     orderId: '',
     customerName: '',
     dueDate: '',
-    taxRate: 0,
+    taxRate: undefined as number | undefined, // undefined: the default VAT rate of the settings
     discountAmount: 0,
     items: [
       { description: '', quantity: 1, unitCost: 0, sellingPrice: 0, discountPct: 0 }
@@ -35,6 +37,8 @@ export const SalesInvoicesPage: React.FC = () => {
 
   useEffect(() => {
     fetchInvoices();
+    // Without it the field is empty, and the server uses the default rate.
+    accountingApi.getGlSettings().then((gl) => setDefaultVatRate(gl.defaultVatRate)).catch(console.error);
   }, []);
 
   const handlePost = async (id: string) => {
@@ -70,6 +74,7 @@ export const SalesInvoicesPage: React.FC = () => {
     try {
       await financialsApi.createInvoice({
         ...formData,
+        orderId: formData.orderId || undefined,
         dueDate: formData.dueDate ? new Date(formData.dueDate).toISOString() : undefined,
         items: formData.items.map(i => ({
           ...i,
@@ -82,7 +87,7 @@ export const SalesInvoicesPage: React.FC = () => {
       setShowModal(false);
       fetchInvoices();
       setFormData({
-        orderId: '', customerName: '', dueDate: '', taxRate: 0, discountAmount: 0,
+        orderId: '', customerName: '', dueDate: '', taxRate: undefined, discountAmount: 0,
         items: [{ description: '', quantity: 1, unitCost: 0, sellingPrice: 0, discountPct: 0 }]
       });
     } catch (err) {
@@ -169,7 +174,7 @@ export const SalesInvoicesPage: React.FC = () => {
               <div className="form-row">
                 <div className="form-group">
                   <label>Tax Rate (%)</label>
-                  <input type="number" step="0.01" className="form-control" value={formData.taxRate} onChange={e => setFormData({...formData, taxRate: Number(e.target.value)})} />
+                  <input type="number" step="0.01" className="form-control" value={formData.taxRate ?? defaultVatRate ?? ''} onChange={e => setFormData({...formData, taxRate: Number(e.target.value)})} />
                 </div>
                 <div className="form-group">
                   <label>Global Discount Amount</label>
