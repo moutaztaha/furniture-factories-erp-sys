@@ -1,5 +1,8 @@
 import api from './client';
 
+export type ZatcaEnvironment = 'NON_PRODUCTION' | 'SIMULATION' | 'PRODUCTION';
+export type ZatcaInvoiceSubType = 'SIMPLIFIED' | 'STANDARD';
+
 export interface ZatcaConfig {
   id: string;
   tenantId: string;
@@ -14,6 +17,16 @@ export interface ZatcaConfig {
   district?: string;
   countryCode: string;
   invoiceCounter: number;
+  environment?: ZatcaEnvironment;
+  invoiceSubType?: ZatcaInvoiceSubType;
+  csrPem?: string | null;
+  complianceRequestId?: string | null;
+  productionRequestId?: string | null;
+  isProductionCsid?: boolean;
+  hasPrivateKey?: boolean;
+  hasCsidSecret?: boolean;
+  hasCertificate?: boolean;
+  isOnboarded?: boolean;
 }
 
 export interface ZatcaInvoice {
@@ -23,6 +36,11 @@ export interface ZatcaInvoice {
   invoiceHash: string;
   previousHash: string;
   qrCode: string;
+  xmlContent?: string;
+  clearedXml?: string | null;
+  invoiceSubType?: ZatcaInvoiceSubType;
+  isSigned?: boolean;
+  validationReport?: any;
   status: 'PENDING' | 'REPORTED' | 'CLEARED' | 'REJECTED';
   zatcaResponse?: any;
   submittedAt?: string;
@@ -38,9 +56,36 @@ export const zatcaApi = {
     const res = await api.put('/zatca/config', data);
     return res.data as ZatcaConfig;
   },
-  generate: async (salesInvoiceId: string) => {
-    const res = await api.post(`/zatca/generate/${salesInvoiceId}`);
+  generateCsr: async (data?: {
+    commonName?: string;
+    serialNumber?: string;
+    organizationUnitName?: string;
+    locationAddress?: string;
+    businessCategory?: string;
+    invoiceType?: string;
+    environment?: ZatcaEnvironment;
+  }) => {
+    const res = await api.post('/zatca/onboard/csr', data || {});
+    return res.data as { csrPem: string; environment: ZatcaEnvironment; hasPrivateKey: boolean };
+  },
+  onboardCompliance: async (otp: string) => {
+    const res = await api.post('/zatca/onboard/compliance', { otp });
+    return res.data as { requestId: string; isProductionCsid: boolean; config: ZatcaConfig };
+  },
+  onboardProduction: async () => {
+    const res = await api.post('/zatca/onboard/production');
+    return res.data as { requestId: string; isProductionCsid: boolean; config: ZatcaConfig };
+  },
+  generate: async (salesInvoiceId: string, invoiceSubType?: ZatcaInvoiceSubType) => {
+    const res = await api.post(
+      `/zatca/generate/${salesInvoiceId}`,
+      invoiceSubType ? { invoiceSubType } : undefined,
+    );
     return res.data as ZatcaInvoice;
+  },
+  validate: async (zatcaInvoiceId: string) => {
+    const res = await api.post(`/zatca/validate/${zatcaInvoiceId}`);
+    return res.data;
   },
   submit: async (zatcaInvoiceId: string) => {
     const res = await api.post(`/zatca/submit/${zatcaInvoiceId}`);

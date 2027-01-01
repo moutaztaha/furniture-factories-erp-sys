@@ -1,4 +1,4 @@
-FROM node:20-bookworm-slim
+FROM node:22-bookworm-slim
 
 ENV PUPPETEER_SKIP_DOWNLOAD=true
 ENV ELECTRON_SKIP_BINARY_DOWNLOAD=1
