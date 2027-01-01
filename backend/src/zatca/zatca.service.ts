@@ -62,7 +62,10 @@ export class ZatcaService {
     return config;
   }
 
-  /** The seller as it goes on the invoice. Missing data is an error, never a placeholder. */
+  /**
+   * The seller as it goes on the invoice. Missing data is an error, never a placeholder.
+   * ZATCA wants invoices in Arabic, so the English name only stands in for a missing Arabic one.
+   */
   private seller(config: ZatcaConfig): ZatcaParty {
     const { streetAddress, buildingNumber, city, postalCode, district } = config;
     if (!streetAddress || !buildingNumber || !city || !postalCode || !district) {
@@ -74,7 +77,7 @@ export class ZatcaService {
       );
     }
     return {
-      name: config.sellerName,
+      name: config.sellerNameAr || config.sellerName,
       vatNumber: config.vatNumber,
       crNumber: config.crNumber || undefined,
       countryCode: config.countryCode,
@@ -320,17 +323,19 @@ export class ZatcaService {
         }
 
         const uuid = crypto.randomUUID();
+        const issuedAt = new Date();
         const built = await this.fatoority.issueInvoice({
           uuid,
           invoiceNumber: invoice.invoiceNo,
-          issueDatetime: invoice.invoiceDate,
+          issueDatetime: issuedAt,
+          supplyDate: invoice.invoiceDate, // the only date that the ERP has
           invoiceSubType,
           lastCounter: config.invoiceCounter,
           lastHash: config.previousHash,
           seller: this.seller(config),
           buyer,
           lineItems: invoice.items.map((item) => ({
-            name: item.description || 'Item',
+            name: item.description || 'صنف',
             quantity: item.quantity,
             unitPrice: item.sellingPrice,
             discountPct: item.discountPct,
@@ -355,6 +360,7 @@ export class ZatcaService {
             invoiceSubType,
             validationReport: built.validationReport as unknown as Prisma.InputJsonValue,
             status: 'PENDING',
+            createdAt: issuedAt,
           },
         });
         await tx.zatcaConfig.update({

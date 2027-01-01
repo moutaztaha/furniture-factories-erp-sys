@@ -53,7 +53,10 @@ export interface CsidCredentials {
 export interface InvoiceBuildParams {
   uuid: string;
   invoiceNumber: string;
+  /** When the e-invoice is generated. ZATCA does not allow an earlier date here. */
   issueDatetime: Date;
+  /** When the goods were supplied. Only a standard invoice states it. */
+  supplyDate: Date;
   invoiceSubType: ZatcaSubTypeString;
   /** Counter and hash of the last invoice of this device. Counter 0: there is none. */
   lastCounter: number;
@@ -123,6 +126,9 @@ function decimal(value: number, places = 6): string {
   const text = value.toFixed(places);
   return text.includes('.') ? text.replace(/\.?0+$/, '') : text;
 }
+
+/** The reason of a discount. What a reader of the invoice sees must be in Arabic. */
+const DISCOUNT = 'خصم';
 
 /** The date in Riyadh, which is three hours ahead of UTC all year. */
 function riyadhDate(time: Date): string {
@@ -391,8 +397,7 @@ export class FatooritySdkService {
       builder.setIssueDatetime(params.issueDatetime);
       builder.setCurrency('SAR');
       builder.setChainPosition(position);
-      // ZATCA wants the supply date on a standard invoice. The ERP only has the invoice date.
-      if (standard) builder.setDelivery(riyadhDate(params.issueDatetime), null);
+      if (standard) builder.setDelivery(riyadhDate(params.supplyDate), null);
       builder.setSeller(
         params.seller.name,
         this.address(sdk, params.seller),
@@ -426,13 +431,13 @@ export class FatooritySdkService {
         line.setVatRate(rate);
         const discount = item.quantity * item.unitPrice * ((item.discountPct ?? 0) / 100);
         if (Number(decimal(discount, 2)) !== 0) {
-          line.addAllowance(sdk.Adjustment.amount(decimal(discount, 2)).withReason('Discount'));
+          line.addAllowance(sdk.Adjustment.amount(decimal(discount, 2)).withReason(DISCOUNT));
         }
         builder.addItem(line.build());
       }
       if (params.discountAmount) {
         builder.addAllowance(
-          sdk.Adjustment.amount(decimal(params.discountAmount, 2)).withReason('Discount'),
+          sdk.Adjustment.amount(decimal(params.discountAmount, 2)).withReason(DISCOUNT),
           sdk.VatCategory.Standard,
           rate,
           sdk.TaxExemption.create(),

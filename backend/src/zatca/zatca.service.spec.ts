@@ -77,7 +77,8 @@ const issue = (overrides: Partial<InvoiceBuildParams> = {}) =>
   sdkService.issueInvoice({
     uuid: '11111111-1111-4111-8111-111111111111',
     invoiceNumber: 'INV-1001',
-    issueDatetime: new Date(Date.now() - 60_000),
+    issueDatetime: new Date(),
+    supplyDate: new Date('2026-11-20T22:30:00Z'), // already the 21st in Riyadh
     invoiceSubType: 'SIMPLIFIED',
     lastCounter: 0,
     lastHash: INITIAL_PIH,
@@ -135,7 +136,7 @@ describe('FatooritySdkService.issueInvoice()', () => {
 
   it('puts the supply date on a standard invoice', async () => {
     const { xml, validationReport } = await issue({ invoiceSubType: 'STANDARD', buyer });
-    expect(xml).toContain('ActualDeliveryDate');
+    expect(xml).toContain('<cbc:ActualDeliveryDate>2026-11-21</cbc:ActualDeliveryDate>');
     const findings = validationReport.profileReport.stages.flatMap((stage) => stage.findings);
     expect(findings).toEqual([]);
   });
@@ -317,6 +318,22 @@ describe('ZatcaService', () => {
       where: { tenantId: 't-1' },
       data: { invoiceCounter: 1, previousHash: issued.invoiceHash },
     });
+  });
+
+  it('uses the time of generation and the Arabic seller name', async () => {
+    const { service } = setup({
+      cfg: config({ sellerNameAr: 'شركة الأثاث المثالي' }),
+      salesInvoice: sale({ invoiceDate: new Date(Date.now() - 40 * 86400_000) }),
+    });
+    const { xmlContent, qrCode } = await service.generateForInvoice('t-1', 's-1');
+    const riyadhToday = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
+    expect(xmlContent).toContain(`<cbc:IssueDate>${riyadhToday}</cbc:IssueDate>`);
+    expect(xmlContent).toContain('شركة الأثاث المثالي');
+    expect(xmlContent).not.toContain(seller.name);
+    expect(Buffer.from(qrCode, 'base64').toString('utf8')).toContain('شركة الأثاث المثالي');
+
+    const english = await setup().service.generateForInvoice('t-1', 's-1');
+    expect(english.xmlContent).toContain(seller.name);
   });
 
   it.each([
