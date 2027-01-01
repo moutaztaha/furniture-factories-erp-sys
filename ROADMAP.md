@@ -45,14 +45,14 @@ Every track below lists what exists today, what still needs to be built, where t
 
 ---
 
-## Track 5: ZATCA Phase 2 Live Fatoora Integration
-- **Current state:** `backend/src/zatca/` already includes `zatca-xml.service.ts` and `zatca-qr.service.ts`.
-- **Needs development:**
-  - Complete UBL 2.1 XML validation, ECDSA cryptographic signing, and invoice hash chaining.
-  - Onboarding flow for Compliance CSID & Production CSID.
-  - Sandbox clearance/reporting submission tests against ZATCA Fatoora APIs.
-- **Codebase pointers:** `backend/src/zatca/`, `frontend/src/pages/Financials/ZatcaInvoicesPage.tsx`.
-- **Skills:** NestJS, cryptography/X.509, XML/UBL 2.1, Saudi e-invoicing compliance.
+## Track 5: ZATCA Phase 2 Live Fatoora Integration *(Completed)*
+- **Status:** **Done!** Integrated [`fatoority`](https://github.com/mqqz/fatoority) (`v0.9.0`) in PR #7 with:
+  - CSR & ECDSA key generation (`POST /api/v1/zatca/onboard/csr`)
+  - Compliance & Production CSID onboarding (`POST /api/v1/zatca/onboard/compliance`, `POST /api/v1/zatca/onboard/production`)
+  - UBL 2.1 XML signing, canonical hash chaining (`ICV` / `PIH`), and local 257-rule validation (`POST /api/v1/zatca/validate/:id`)
+  - Live Fatoora reporting & clearance submission with `ClearanceDisabledError` fallback
+  - Secret masking on `GET /api/v1/zatca/config` and unit/WASM tests in `backend/src/zatca/zatca.service.spec.ts`
+- **Future enhancements:** Frontend onboarding wizard UI in `ZatcaInvoicesPage.tsx` and live Fatoora sandbox integration tests.
 
 ---
 

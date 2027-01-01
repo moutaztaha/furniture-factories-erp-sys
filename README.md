@@ -23,7 +23,7 @@ The codebase currently includes **40+ NestJS backend modules**, a **React 18 + V
 | **Shop-Floor Tracking** | Built | `tracking`, `WorkCenter` UI, QR code generation & camera/scanner check-ins, real-time Socket.IO updates |
 | **Inventory & Logistics** | Built | `inventory`, `items`, `logistics` |
 | **Accounting & Financials** | Built | `accounting` (GL, Chart of Accounts, Journal Entries, Periods, Month Close, Trial Balance, P&L, Balance Sheet, VAT), `budgets`, `fixed-assets`, `bank-recon`, `expenses`, `payments`, `financials` |
-| **ZATCA E-Invoicing** | Foundation Built | `zatca` XML & QR services *(Phase 2 live Fatoora signing still open — see Roadmap)* |
+| **ZATCA E-Invoicing** | Phase 2 Built | `zatca` powered by [`fatoority`](https://github.com/mqqz/fatoority) — CSR/CSID onboarding, UBL 2.1 signing, hash chaining, 257-rule local validation, reporting & clearance |
 | **AI Order Import & OCR** | Built | `import` / `imports` with Tesseract OCR (`eng` + `ara`) + local LLM parsing (**LM Studio** / **Ollama**) |
 | **HR, Chat & Ops** | Built | `hr`, `users` (RBAC), `chat`, `alerts`, `push` (Web Push), `audit`, `backup`, `currency`, `reports`, `settings`, `health` |
 | **Desktop Packaging** | Built | Electron app wrapper (`frontend/electron/main.cjs`) + PWA support |
@@ -61,7 +61,7 @@ Default demo admin login (change immediately before production use): `admin@pms.
 
 #### Prerequisites
 
-- **Node.js** `>= 20.x` and **npm** `>= 10.x`
+- **Node.js** `>= 22.x` and **npm** `>= 10.x`
 - **PostgreSQL** `>= 14.x` (running locally or on your LAN)
 - *(Optional)* **Redis** (for background job queues)
 - *(Optional)* **LM Studio** (`http://127.0.0.1:1234/v1`) or **Ollama** (`http://127.0.0.1:11434`) for AI-assisted Excel/PDF order imports
@@ -163,7 +163,7 @@ This repository already runs the core factory backbone, but reaching the **compl
 2. **Online Storefront & Customer Portal** — Public e-commerce catalog, custom quote builder, and live order-status portal.
 3. **Direct CAD/CAM & Screen-to-Machine CNC Post-Processors** — Export clean DXF, G-code, Biesse `.cix`, Homag `.mpr`, SCM `.xxl`/`.xcs`, and beam-saw `.saw`/`.ptx` files from cutting/BOM jobs.
 4. **~~One-Command Docker Compose Deployment~~** — **Done!** Run `docker compose up --build` (verified in CI).
-5. **ZATCA Phase 2 Live Fatoora Integration** — Complete cryptographic signing, CSID onboarding, and clearance API submission on top of `backend/src/zatca`.
+5. **~~ZATCA Phase 2 Live Fatoora Integration~~** — **Done!** Integrated [`fatoority`](https://github.com/mqqz/fatoority) in PR #7 for CSR/CSID onboarding, ECDSA signing, hash chaining, local validation, and reporting/clearance.
 6. **Offline-First Mobile / Tablet Shop-Floor App** — Resilient QR scanning and step confirmation on factory Wi-Fi dead zones.
 7. **Automated Test Coverage** — Currently **12 backend** and **9 frontend** test files across 40+ modules; expanding Jest/Vitest/Playwright coverage is high impact *(great first issue!)*.
 8. **Screenshots, Demo Walkthrough & EN/AR Localization Polish** — Capture clean UI screenshots, sample demo datasets, and refine Arabic RTL translations *(great first issue!)*.
