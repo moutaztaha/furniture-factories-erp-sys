@@ -35,8 +35,19 @@ export function ZatcaSettingsPage() {
   const save = async () => {
     setSaving(true);
     try {
-      const { id, tenantId, invoiceCounter, ...dto } = config as any;
-      const saved = await zatcaApi.saveConfig(dto);
+      // Only the fields of this form. The rest of the config belongs to the server.
+      const saved = await zatcaApi.saveConfig({
+        sellerName: config.sellerName || '',
+        sellerNameAr: config.sellerNameAr || '',
+        vatNumber: config.vatNumber || '',
+        crNumber: config.crNumber || '',
+        streetAddress: config.streetAddress,
+        buildingNumber: config.buildingNumber,
+        city: config.city,
+        postalCode: config.postalCode,
+        district: config.district,
+        countryCode: config.countryCode || 'SA',
+      });
       setConfig(saved);
       toast.success('ZATCA configuration saved');
     } catch (err: any) {

@@ -2,7 +2,12 @@ import { Controller, Get, Post, Put, Param, Query, Body, UseGuards } from '@nest
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ZatcaService } from './zatca.service';
-import { ZatcaEnvString, ZatcaSubTypeString } from './fatoority-sdk.service';
+import {
+  GenerateCsrDto,
+  GenerateZatcaInvoiceDto,
+  OnboardComplianceDto,
+  UpsertZatcaConfigDto,
+} from './zatca.dto';
 
 @UseGuards(JwtAuthGuard)
 @Controller('zatca')
@@ -16,31 +21,19 @@ export class ZatcaController {
   }
 
   @Put('config')
-  upsertConfig(@CurrentUser() user: any, @Body() dto: any) {
+  upsertConfig(@CurrentUser() user: any, @Body() dto: UpsertZatcaConfigDto) {
     return this.zatca.upsertConfig(user.tenantId, dto);
   }
 
   // Phase 2 Onboarding
   @Post('onboard/csr')
-  generateCsr(
-    @CurrentUser() user: any,
-    @Body()
-    dto: {
-      commonName?: string;
-      serialNumber?: string;
-      organizationUnitName?: string;
-      locationAddress?: string;
-      businessCategory?: string;
-      invoiceType?: string;
-      environment?: ZatcaEnvString;
-    },
-  ) {
+  generateCsr(@CurrentUser() user: any, @Body() dto: GenerateCsrDto) {
     return this.zatca.generateCsr(user.tenantId, dto);
   }
 
   @Post('onboard/compliance')
-  onboardCompliance(@CurrentUser() user: any, @Body() body: { otp: string }) {
-    return this.zatca.onboardComplianceCsid(user.tenantId, body?.otp);
+  onboardCompliance(@CurrentUser() user: any, @Body() dto: OnboardComplianceDto) {
+    return this.zatca.onboardComplianceCsid(user.tenantId, dto.otp);
   }
 
   @Post('onboard/production')
@@ -48,14 +41,14 @@ export class ZatcaController {
     return this.zatca.onboardProductionCsid(user.tenantId);
   }
 
-  // Generate UBL 2.1 ZATCA XML (signed when CSID certificate is configured)
+  // Issue a signed ZATCA e-invoice. Needs a Production CSID.
   @Post('generate/:salesInvoiceId')
   generate(
     @CurrentUser() user: any,
     @Param('salesInvoiceId') salesInvoiceId: string,
-    @Body() body?: { invoiceSubType?: ZatcaSubTypeString },
+    @Body() dto: GenerateZatcaInvoiceDto,
   ) {
-    return this.zatca.generateForInvoice(user.tenantId, salesInvoiceId, body);
+    return this.zatca.generateForInvoice(user.tenantId, salesInvoiceId, dto);
   }
 
   // Validate stored XML locally against ZATCA UBL schema + 257 business rules
@@ -64,7 +57,7 @@ export class ZatcaController {
     return this.zatca.validateInvoice(user.tenantId, id);
   }
 
-  // Submit signed invoice to ZATCA Fatoora API (compliance / reporting / clearance)
+  // Submit signed invoice to ZATCA Fatoora API (reporting / clearance)
   @Post('submit/:id')
   submit(@CurrentUser() user: any, @Param('id') id: string) {
     return this.zatca.submitToZatca(user.tenantId, id);

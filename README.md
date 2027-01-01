@@ -163,7 +163,7 @@ This repository already runs the core factory backbone, but reaching the **compl
 2. **Online Storefront & Customer Portal** — Public e-commerce catalog, custom quote builder, and live order-status portal.
 3. **Direct CAD/CAM & Screen-to-Machine CNC Post-Processors** — Export clean DXF, G-code, Biesse `.cix`, Homag `.mpr`, SCM `.xxl`/`.xcs`, and beam-saw `.saw`/`.ptx` files from cutting/BOM jobs.
 4. **~~One-Command Docker Compose Deployment~~** — **Done!** Run `docker compose up --build` (verified in CI).
-5. **~~ZATCA Phase 2 Live Fatoora Integration~~** — **Done!** Integrated [`fatoority`](https://github.com/mqqz/fatoority) in PR #7 for CSR/CSID onboarding, ECDSA signing, hash chaining, local validation, and reporting/clearance.
+5. **ZATCA Phase 2 Live Fatoora Integration** — Backend done; the onboarding screen and credit notes are open (see ROADMAP). Integrated [`fatoority`](https://github.com/mqqz/fatoority) in PR #7 for CSR/CSID onboarding, ECDSA signing, hash chaining, local validation, and reporting/clearance.
 6. **Offline-First Mobile / Tablet Shop-Floor App** — Resilient QR scanning and step confirmation on factory Wi-Fi dead zones.
 7. **Automated Test Coverage** — Currently **12 backend** and **9 frontend** test files across 40+ modules; expanding Jest/Vitest/Playwright coverage is high impact *(great first issue!)*.
 8. **Screenshots, Demo Walkthrough & EN/AR Localization Polish** — Capture clean UI screenshots, sample demo datasets, and refine Arabic RTL translations *(great first issue!)*.
