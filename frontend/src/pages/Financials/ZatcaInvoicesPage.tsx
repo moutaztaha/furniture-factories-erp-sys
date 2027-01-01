@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
+import QRCode from 'react-qr-code';
 import { zatcaApi, ZatcaConfig, ZatcaInvoice } from '../../api/zatca';
 import { financialsApi, SalesInvoice } from '../../api/financials';
 import './FinancialStyles.css';
@@ -287,11 +288,10 @@ export const ZatcaInvoicesPage: React.FC = () => {
                   gap: 16,
                 }}
               >
-                <img
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(selectedInvoice.qrCode)}`}
-                  alt="ZATCA QR Code"
-                  style={{ width: 120, height: 120, borderRadius: 8, background: '#fff', padding: 4 }}
-                />
+                {/* Drawn here: the code holds invoice data. The signed ones are long, so keep it large. */}
+                <div style={{ background: '#fff', padding: 12, borderRadius: 8, flexShrink: 0 }}>
+                  <QRCode value={selectedInvoice.qrCode} size={220} title="ZATCA QR Code" />
+                </div>
                 <code
                   style={{
                     fontSize: '0.65rem',
