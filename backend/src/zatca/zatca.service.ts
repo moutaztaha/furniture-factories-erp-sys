@@ -1,37 +1,62 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { ZatcaXmlService } from './zatca-xml.service';
 import { ZatcaQrService } from './zatca-qr.service';
+import {
+  FatooritySdkService,
+  ZatcaEnvString,
+  ZatcaSubTypeString,
+} from './fatoority-sdk.service';
 import * as crypto from 'crypto';
+
+const INITIAL_PIH =
+  'NWZlY2ViNjZmZmM4NmYzOGQ5NTI3ODZjNmQ2OTZjNzljMmRiYzIzOWRkNGU5MWI0NjcyOWQ3M2EyN2ZiNTdlOQ==';
 
 @Injectable()
 export class ZatcaService {
   constructor(
     private prisma: PrismaService,
-    private xmlService: ZatcaXmlService,
     private qrService: ZatcaQrService,
+    private fatoority: FatooritySdkService,
   ) {}
 
+  private sanitizeConfig(config: any) {
+    if (!config) return null;
+    const { privateKeyPem, csidSecret, ...safe } = config;
+    return {
+      ...safe,
+      hasPrivateKey: Boolean(privateKeyPem),
+      hasCsidSecret: Boolean(csidSecret),
+      hasCertificate: Boolean(config.certificatePem),
+      isOnboarded: Boolean(config.certificatePem && privateKeyPem && config.csidToken && csidSecret),
+    };
+  }
+
   async getConfig(tenantId: string) {
-    return this.prisma.zatcaConfig.findUnique({ where: { tenantId } });
+    const config = await this.prisma.zatcaConfig.findUnique({ where: { tenantId } });
+    return this.sanitizeConfig(config);
   }
 
   async upsertConfig(tenantId: string, dto: any) {
-    return this.prisma.zatcaConfig.upsert({
+    const saved = await this.prisma.zatcaConfig.upsert({
       where: { tenantId },
       create: { tenantId, ...dto },
       update: dto,
     });
+    return this.sanitizeConfig(saved);
   }
 
-  async generateForInvoice(tenantId: string, salesInvoiceId: string) {
-    // Check if already generated
-    const existing = await this.prisma.zatcaInvoice.findFirst({
-      where: { tenantId, salesInvoiceId },
-    });
-    if (existing) return existing;
-
-    // Get config
+  async generateCsr(
+    tenantId: string,
+    dto: {
+      commonName?: string;
+      serialNumber?: string;
+      organizationUnitName?: string;
+      locationAddress?: string;
+      businessCategory?: string;
+      invoiceType?: string;
+      environment?: ZatcaEnvString;
+    } = {},
+  ) {
     const config = await this.prisma.zatcaConfig.findUnique({ where: { tenantId } });
     if (!config) {
       throw new BadRequestException(
@@ -39,7 +64,128 @@ export class ZatcaService {
       );
     }
 
-    // Get invoice
+    const environment = (dto.environment || config.environment || 'NON_PRODUCTION') as ZatcaEnvString;
+    const deviceSuffix = crypto.randomUUID().slice(0, 8).toUpperCase();
+
+    const { privateKeyPem, csrPem } = await this.fatoority.generateCsrAndKey({
+      commonName: dto.commonName || `PMS-${deviceSuffix}-${config.vatNumber}`,
+      serialNumber: dto.serialNumber || `1-PMS|2-ERP|3-${deviceSuffix}`,
+      organizationIdentifier: config.vatNumber,
+      organizationUnitName: dto.organizationUnitName || 'Production',
+      organizationName: config.sellerName,
+      countryCode: config.countryCode || 'SA',
+      invoiceType: dto.invoiceType || '1100',
+      locationAddress: dto.locationAddress || config.city || 'Riyadh',
+      businessCategory: dto.businessCategory || 'Manufacturing',
+      environment,
+    });
+
+    const updated = await this.prisma.zatcaConfig.update({
+      where: { tenantId },
+      data: {
+        environment,
+        privateKeyPem,
+        csrPem,
+      },
+    });
+
+    return {
+      csrPem,
+      environment: updated.environment,
+      hasPrivateKey: true,
+    };
+  }
+
+  async onboardComplianceCsid(tenantId: string, otp: string) {
+    if (!otp || !otp.trim()) {
+      throw new BadRequestException('ZATCA Fatoora OTP is required for compliance onboarding.');
+    }
+    const config = await this.prisma.zatcaConfig.findUnique({ where: { tenantId } });
+    if (!config || !config.csrPem) {
+      throw new BadRequestException('Generate a CSR first before requesting a Compliance CSID.');
+    }
+
+    const result = await this.fatoority.requestComplianceCsid(
+      (config.environment || 'NON_PRODUCTION') as ZatcaEnvString,
+      config.csrPem,
+      otp.trim(),
+    );
+
+    const updated = await this.prisma.zatcaConfig.update({
+      where: { tenantId },
+      data: {
+        csidToken: result.token,
+        csidSecret: result.secret,
+        certificatePem: result.certificatePem,
+        complianceRequestId: result.requestId,
+        isProductionCsid: false,
+      },
+    });
+
+    return {
+      requestId: result.requestId,
+      isProductionCsid: updated.isProductionCsid,
+      config: this.sanitizeConfig(updated),
+    };
+  }
+
+  async onboardProductionCsid(tenantId: string) {
+    const config = await this.prisma.zatcaConfig.findUnique({ where: { tenantId } });
+    if (
+      !config ||
+      !config.complianceRequestId ||
+      !config.csidToken ||
+      !config.csidSecret
+    ) {
+      throw new BadRequestException(
+        'Complete Compliance CSID onboarding before requesting a Production CSID.',
+      );
+    }
+
+    const result = await this.fatoority.requestProductionCsid(
+      (config.environment || 'NON_PRODUCTION') as ZatcaEnvString,
+      {
+        requestId: config.complianceRequestId,
+        token: config.csidToken,
+        secret: config.csidSecret,
+      },
+    );
+
+    const updated = await this.prisma.zatcaConfig.update({
+      where: { tenantId },
+      data: {
+        csidToken: result.token,
+        csidSecret: result.secret,
+        certificatePem: result.certificatePem,
+        productionRequestId: result.requestId,
+        isProductionCsid: true,
+      },
+    });
+
+    return {
+      requestId: result.requestId,
+      isProductionCsid: updated.isProductionCsid,
+      config: this.sanitizeConfig(updated),
+    };
+  }
+
+  async generateForInvoice(
+    tenantId: string,
+    salesInvoiceId: string,
+    options?: { invoiceSubType?: ZatcaSubTypeString },
+  ) {
+    const existing = await this.prisma.zatcaInvoice.findFirst({
+      where: { tenantId, salesInvoiceId },
+    });
+    if (existing) return existing;
+
+    const config = await this.prisma.zatcaConfig.findUnique({ where: { tenantId } });
+    if (!config) {
+      throw new BadRequestException(
+        'ZATCA configuration not set. Go to Settings → ZATCA to configure.',
+      );
+    }
+
     const invoice = await this.prisma.salesInvoice.findUnique({
       where: { id: salesInvoiceId },
       include: { items: true },
@@ -51,91 +197,104 @@ export class ZatcaService {
       throw new BadRequestException('Invoice must be posted before ZATCA generation');
     }
 
-    // Generate UUID
     const uuid = crypto.randomUUID();
-
-    // Increment counter
     const newCounter = config.invoiceCounter + 1;
-    const previousHash = config.previousHash;
+    const previousHash = config.previousHash || INITIAL_PIH;
+    const invoiceSubType = (options?.invoiceSubType ||
+      config.invoiceSubType ||
+      'SIMPLIFIED') as ZatcaSubTypeString;
 
-    // Build XML
-    const issueDate = invoice.invoiceDate.toISOString().slice(0, 10);
-    const issueTime = invoice.invoiceDate.toISOString().slice(11, 19);
-
-    const xml = this.xmlService.generateInvoiceXml({
+    const built = await this.fatoority.buildAndSignInvoice({
       uuid,
       invoiceNumber: invoice.invoiceNo,
-      issueDate,
-      issueTime,
-      invoiceTypeCode: '388', // Standard invoice
+      issueDatetime: invoice.invoiceDate,
+      currency: 'SAR',
+      invoiceSubType,
+      invoiceCounter: newCounter,
+      previousHash,
       seller: {
         name: config.sellerName,
-        nameAr: config.sellerNameAr,
         vatNumber: config.vatNumber,
         crNumber: config.crNumber,
-        street: config.streetAddress || undefined,
-        building: config.buildingNumber || undefined,
-        city: config.city || undefined,
-        postalCode: config.postalCode || undefined,
-        district: config.district || undefined,
-        country: config.countryCode,
+        countryCode: config.countryCode || 'SA',
+        city: config.city || 'Riyadh',
+        street: config.streetAddress || 'N/A',
+        buildingNumber: config.buildingNumber || '0000',
+        postalCode: config.postalCode || '00000',
+        district: config.district || 'N/A',
       },
       buyer: {
         name: invoice.customerName || 'Walk-in Customer',
-        vatNumber: undefined,
       },
       lineItems: invoice.items.map((item) => ({
         name: item.description || 'Item',
         quantity: item.quantity,
         unitPrice: item.sellingPrice,
-        taxAmount: item.sellingPrice * item.quantity * (invoice.taxRate / 100),
-        lineTotal: item.sellingPrice * item.quantity,
-        taxPercent: invoice.taxRate || 15,
+        taxPercent: invoice.taxRate ?? 15,
       })),
-      subtotal: invoice.subtotal,
-      taxTotal: invoice.taxAmount,
-      total: invoice.totalAmount,
-      previousHash,
-      invoiceCounter: newCounter,
+      certificatePem: config.certificatePem,
+      privateKeyPem: config.privateKeyPem,
+      evaluatedAt: invoice.invoiceDate,
     });
 
-    // Compute hash
-    const invoiceHash = this.xmlService.computeHash(xml);
+    // If not signed yet (no CSID certificate), still generate Phase 1/TLV preview QR
+    const qrCode =
+      built.qrCode ||
+      this.qrService.generateQrBase64({
+        sellerName: config.sellerName,
+        vatNumber: config.vatNumber,
+        timestamp: invoice.invoiceDate.toISOString(),
+        totalWithVat: Number(built.totals.payableAmount),
+        vatAmount: Number(built.totals.taxAmount),
+        xmlHash: built.invoiceHash,
+      });
 
-    // Generate QR
-    const qrCode = this.qrService.generateQrBase64({
-      sellerName: config.sellerName,
-      vatNumber: config.vatNumber,
-      timestamp: invoice.invoiceDate.toISOString(),
-      totalWithVat: invoice.totalAmount,
-      vatAmount: invoice.taxAmount,
-      xmlHash: invoiceHash,
-    });
-
-    // Store
     const zatcaInvoice = await this.prisma.zatcaInvoice.create({
       data: {
         tenantId,
         salesInvoiceId,
         uuid,
-        invoiceHash,
+        invoiceHash: built.invoiceHash,
         previousHash,
         qrCode,
-        xmlContent: xml,
+        xmlContent: built.xml,
+        invoiceSubType,
+        isSigned: built.isSigned,
+        validationReport: built.validationReport,
         status: 'PENDING',
       },
     });
 
-    // Update config with new counter and hash
     await this.prisma.zatcaConfig.update({
       where: { tenantId },
       data: {
         invoiceCounter: newCounter,
-        previousHash: invoiceHash,
+        previousHash: built.invoiceHash,
       },
     });
 
     return zatcaInvoice;
+  }
+
+  async validateInvoice(tenantId: string, zatcaInvoiceId: string) {
+    const zatcaInvoice = await this.prisma.zatcaInvoice.findUnique({
+      where: { id: zatcaInvoiceId },
+    });
+    if (!zatcaInvoice || zatcaInvoice.tenantId !== tenantId) {
+      throw new NotFoundException('ZATCA invoice not found');
+    }
+
+    const report = await this.fatoority.validateInvoiceXml(
+      zatcaInvoice.xmlContent,
+      zatcaInvoice.previousHash,
+    );
+
+    await this.prisma.zatcaInvoice.update({
+      where: { id: zatcaInvoiceId },
+      data: { validationReport: report },
+    });
+
+    return report;
   }
 
   async submitToZatca(tenantId: string, zatcaInvoiceId: string) {
@@ -146,28 +305,44 @@ export class ZatcaService {
       throw new NotFoundException('ZATCA invoice not found');
     }
 
-    // PLACEHOLDER: In production, this would call the ZATCA Fatoora API
-    // For now, simulate a successful submission
-    console.log(`[ZATCA] Submitting invoice ${zatcaInvoice.uuid} to ZATCA sandbox...`);
-    const mockResponse = {
-      status: 'REPORTED',
-      reportingStatus: 'REPORTED',
-      clearanceStatus: null,
-      validationResults: {
-        status: 'PASS',
-        infoMessages: [],
-        warningMessages: [],
-        errorMessages: [],
-      },
-      submittedAt: new Date().toISOString(),
-    };
+    const config = await this.prisma.zatcaConfig.findUnique({ where: { tenantId } });
+    if (!config || !config.csidToken || !config.csidSecret) {
+      throw new BadRequestException(
+        'ZATCA CSID credentials are not configured. Complete CSR and CSID onboarding first.',
+      );
+    }
+    if (!zatcaInvoice.isSigned) {
+      throw new BadRequestException(
+        'Invoice XML is not cryptographically signed. Onboard a CSID certificate and regenerate before submitting.',
+      );
+    }
 
+    const submission = await this.fatoority.submitSignedInvoice({
+      environment: (config.environment || 'NON_PRODUCTION') as ZatcaEnvString,
+      invoiceSubType: (zatcaInvoice.invoiceSubType || 'SIMPLIFIED') as ZatcaSubTypeString,
+      signedXml: zatcaInvoice.xmlContent,
+      csidToken: config.csidToken,
+      csidSecret: config.csidSecret,
+      isProductionCsid: config.isProductionCsid,
+      acceptLanguage: 'en',
+    });
+
+    const submittedAt = new Date();
     return this.prisma.zatcaInvoice.update({
       where: { id: zatcaInvoiceId },
       data: {
-        status: 'REPORTED',
-        zatcaResponse: mockResponse,
-        submittedAt: new Date(),
+        status: submission.status,
+        clearedXml: submission.clearedXml,
+        zatcaResponse: {
+          status: submission.status,
+          reportingStatus: submission.reportingStatus,
+          clearanceStatus: submission.clearanceStatus,
+          validationResults: submission.validationResults,
+          httpStatus: submission.httpStatus,
+          outcome: submission.rawOutcome,
+          submittedAt: submittedAt.toISOString(),
+        },
+        submittedAt,
       },
     });
   }

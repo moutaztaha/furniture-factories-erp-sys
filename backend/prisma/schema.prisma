@@ -2486,39 +2486,53 @@ model CostCentre {
 // ==========================================
 
 model ZatcaConfig {
-  id                String   @id @default(uuid())
-  tenantId          String   @unique
-  sellerName        String
-  sellerNameAr      String
-  vatNumber         String
-  crNumber          String
-  streetAddress     String?
-  buildingNumber    String?
-  city              String?
-  postalCode        String?
-  district          String?
-  countryCode       String   @default("SA")
-  invoiceCounter    Int      @default(0)
-  previousHash      String   @default("NWZlY2ViNjZmZmM4NmYzOGQ5NTI3ODZjNmQ2OTZjNzljMmRiYzIzOWRkNGU5MWI0NjcyOWQ3M2EyN2ZiNTdlOQ==")
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  id                  String   @id @default(uuid())
+  tenantId            String   @unique
+  sellerName          String
+  sellerNameAr        String
+  vatNumber           String
+  crNumber            String
+  streetAddress       String?
+  buildingNumber      String?
+  city                String?
+  postalCode          String?
+  district            String?
+  countryCode         String   @default("SA")
+  invoiceCounter      Int      @default(0)
+  previousHash        String   @default("NWZlY2ViNjZmZmM4NmYzOGQ5NTI3ODZjNmQ2OTZjNzljMmRiYzIzOWRkNGU5MWI0NjcyOWQ3M2EyN2ZiNTdlOQ==")
+  environment         String   @default("NON_PRODUCTION")
+  invoiceSubType      String   @default("SIMPLIFIED")
+  privateKeyPem       String?
+  csrPem              String?
+  certificatePem      String?
+  csidToken           String?
+  csidSecret          String?
+  complianceRequestId String?
+  productionRequestId String?
+  isProductionCsid    Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
   @@map("zatca_config")
 }
 
 model ZatcaInvoice {
-  id              String   @id @default(uuid())
-  tenantId        String   @default("default-tenant")
-  salesInvoiceId  String
-  uuid            String   @unique
-  invoiceHash     String
-  previousHash    String
-  qrCode          String
-  xmlContent      String
-  status          String   @default("PENDING")
-  zatcaResponse   Json?
-  submittedAt     DateTime?
-  createdAt       DateTime @default(now())
+  id               String    @id @default(uuid())
+  tenantId         String    @default("default-tenant")
+  salesInvoiceId   String
+  uuid             String    @unique
+  invoiceHash      String
+  previousHash     String
+  qrCode           String
+  xmlContent       String
+  invoiceSubType   String    @default("SIMPLIFIED")
+  isSigned         Boolean   @default(false)
+  validationReport Json?
+  clearedXml       String?
+  status           String    @default("PENDING")
+  zatcaResponse    Json?
+  submittedAt      DateTime?
+  createdAt        DateTime  @default(now())
 
   @@index([tenantId, status])
   @@index([salesInvoiceId])

@@ -1,0 +1,18 @@
+-- ZATCA Phase 2 (Fatoority SDK) fields for CSID onboarding, signing, validation, and clearance
+ALTER TABLE "zatca_config"
+  ADD COLUMN IF NOT EXISTS "environment" TEXT NOT NULL DEFAULT 'NON_PRODUCTION',
+  ADD COLUMN IF NOT EXISTS "invoiceSubType" TEXT NOT NULL DEFAULT 'SIMPLIFIED',
+  ADD COLUMN IF NOT EXISTS "privateKeyPem" TEXT,
+  ADD COLUMN IF NOT EXISTS "csrPem" TEXT,
+  ADD COLUMN IF NOT EXISTS "certificatePem" TEXT,
+  ADD COLUMN IF NOT EXISTS "csidToken" TEXT,
+  ADD COLUMN IF NOT EXISTS "csidSecret" TEXT,
+  ADD COLUMN IF NOT EXISTS "complianceRequestId" TEXT,
+  ADD COLUMN IF NOT EXISTS "productionRequestId" TEXT,
+  ADD COLUMN IF NOT EXISTS "isProductionCsid" BOOLEAN NOT NULL DEFAULT false;
+
+ALTER TABLE "zatca_invoices"
+  ADD COLUMN IF NOT EXISTS "invoiceSubType" TEXT NOT NULL DEFAULT 'SIMPLIFIED',
+  ADD COLUMN IF NOT EXISTS "isSigned" BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS "validationReport" JSONB,
+  ADD COLUMN IF NOT EXISTS "clearedXml" TEXT;
