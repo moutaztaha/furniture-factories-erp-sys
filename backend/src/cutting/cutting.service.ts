@@ -2,6 +2,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { BomService } from '../bom/bom.service';
+import { CncPostProcessorRegistry } from './post-processors/post-processor.registry';
+import type { CncExportOptions, CncExportResult, CncFormatMeta, CncSheetJob } from './post-processors/types';
 
 type LayoutRow = {
   partId: string;
@@ -49,6 +51,7 @@ export class CuttingService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly bomService: BomService,
+    private readonly postProcessors: CncPostProcessorRegistry = new CncPostProcessorRegistry(),
   ) {}
 
   async generateCuttingParts(orderId: string, tenantId: string) {
@@ -1538,5 +1541,68 @@ ${labels.map(l => `  <div class="label">
 </div></body></html>`;
 
     return html;
+  }
+
+  listCncExportFormats(): CncFormatMeta[] {
+    return this.postProcessors.listFormats();
+  }
+
+  exportCncFromPayload(
+    format: string,
+    sheets: CncSheetJob[],
+    baseName = 'cnc-export',
+    options?: CncExportOptions,
+  ): CncExportResult {
+    return this.postProcessors.exportSheets(format, sheets, baseName, options);
+  }
+
+  async exportCncBatch(
+    format: string,
+    batchId: string,
+    tenantId: string,
+    options?: CncExportOptions,
+  ): Promise<CncExportResult> {
+    const batch = await this.prisma.cuttingBatch.findFirst({
+      where: { id: batchId, tenantId },
+    });
+    if (!batch) throw new NotFoundException('Cutting batch not found');
+
+    const batches = await this.findBatchesForRun(batchId, tenantId, (batch.metricsJson as any)?.runKey);
+    const layouts = this.toSheetLayouts(batches);
+
+    const sheetJobs: CncSheetJob[] = layouts.map((sheet, idx) => ({
+      sheetId: sheet.sheetId,
+      sheetIndex: idx + 1,
+      materialCode: sheet.materialCode || sheet.materialName || 'MAT',
+      materialName: sheet.materialName || sheet.materialCode || 'Material',
+      thickness: sheet.thickness || 18,
+      sheetWidth: sheet.sheetWidth,
+      sheetHeight: sheet.sheetHeight,
+      kerfWidth: KERF_WIDTH,
+      trimSize: TRIM_SIZE,
+      parts: (sheet.parts || []).map((p: any) => ({
+        partId: p.partId,
+        partName: p.partName || 'Part',
+        orderNumber: p.orderNumber,
+        configuredItemCode: p.configuredItemCode,
+        materialCode: sheet.materialCode,
+        x: p.x || 0,
+        y: p.y || 0,
+        width: p.width || 0,
+        height: p.height || 0,
+        thickness: sheet.thickness || 18,
+        rotated: Boolean(p.rotated),
+        grainDirection: p.grainDirection,
+        edgeBandSides: p.edgeBandSides,
+        edgeBandThickness: p.edgeBandThickness,
+      })),
+    }));
+
+    return this.postProcessors.exportSheets(
+      format,
+      sheetJobs,
+      `cutting-${batchId.slice(0, 8)}`,
+      options,
+    );
   }
 }

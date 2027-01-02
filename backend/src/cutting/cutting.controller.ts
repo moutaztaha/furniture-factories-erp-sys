@@ -7,6 +7,7 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../common/guards/permissions.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { CuttingService } from './cutting.service';
+import type { CncExportOptions, CncSheetJob } from './post-processors/types';
 
 @ApiTags('Cutting')
 @ApiBearerAuth()
@@ -52,6 +53,12 @@ export class CuttingController {
     return this.service.listRecentBatches(tenantId);
   }
 
+  @Get('export/formats')
+  @Permissions('ORDERS_VIEW')
+  listCncFormats() {
+    return this.service.listCncExportFormats();
+  }
+
   @Get('export/gabbiani/:batchId')
   @Permissions('ORDERS_VIEW')
   async exportGabbiani(
@@ -77,6 +84,45 @@ export class CuttingController {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Content-Disposition', `inline; filename="labels-${batchId}.html"`);
     res.send(html);
+  }
+
+  @Get('export/:format/:batchId')
+  @Permissions('ORDERS_VIEW')
+  async exportCncFormat(
+    @Param('format') format: string,
+    @Param('batchId') batchId: string,
+    @CurrentUser('tenantId') tenantId: string,
+    @Query('toolDiameter') toolDiameter?: string,
+    @Query('feedRate') feedRate?: string,
+    @Query('spindleRpm') spindleRpm?: string,
+    @Res() res?: Response,
+  ) {
+    const options: CncExportOptions = {};
+    if (toolDiameter) options.toolDiameter = Number(toolDiameter);
+    if (feedRate) options.feedRate = Number(feedRate);
+    if (spindleRpm) options.spindleRpm = Number(spindleRpm);
+    const result = await this.service.exportCncBatch(format, batchId, tenantId, options);
+    res!.setHeader('Content-Type', result.mimeType);
+    res!.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
+    res!.send(result.content);
+  }
+
+  @Post('export/:format')
+  @Permissions('ORDERS_VIEW')
+  exportCncFromPayload(
+    @Param('format') format: string,
+    @Body() body: { sheets: CncSheetJob[]; baseName?: string; options?: CncExportOptions },
+    @Res() res: Response,
+  ) {
+    const result = this.service.exportCncFromPayload(
+      format,
+      body.sheets || [],
+      body.baseName || 'cnc-export',
+      body.options,
+    );
+    res.setHeader('Content-Type', result.mimeType);
+    res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
+    res.send(result.content);
   }
 
   @Post('dry-run')
