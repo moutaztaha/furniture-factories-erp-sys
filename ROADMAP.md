@@ -12,14 +12,17 @@ Every track below lists what exists today, what still needs to be built, where t
 
 ---
 
-## Track 2: CAD/CAM & Screen-to-Machine CNC Post-Processors *(High Impact)*
-- **Current state:** `backend/src/cutting`, `backend/src/bom`, and `backend/src/bom-rules` handle panel dimensions, sheet-fit checks, and thickness substitution.
-- **Needs development:**
-  - Modular post-processor interface turning cut-list parts + machining ops (drilling, grooving, edge banding) into machine-ready files.
-  - Exporters for: **DXF**, generic **G-code**, **Biesse CIX**, **Homag MPR**, **SCM XXL / XCS**, and beam-saw optimization formats (`.ptx` / `.saw`).
-  - Part barcode/QR label generator synced with `tracking` and `WorkCenter`.
-- **Codebase pointers:** `backend/src/cutting/`, `backend/src/bom/`, `backend/src/bom-rules/`.
-- **Skills:** TypeScript, CAD/CAM geometry, CNC post-processing, woodworking manufacturing.
+## Track 2: CAD/CAM & Screen-to-Machine CNC Post-Processors *(Completed)*
+- **Status:** **Done!** Added modular post-processor registry in `backend/src/cutting/post-processors/` supporting **8 formats**:
+  - **AutoCAD DXF** (`.dxf`) — layered sheet outline, panel cuts, drilling, grooving, and labels
+  - **Generic CNC G-code** (`.nc`) — metric 3-axis router toolpaths
+  - **Biesse bSolid / BiesseWorks** (`.cix`)
+  - **Homag WoodWOP 4.0** (`.mpr`)
+  - **SCM Xilog** (`.xxl`) & **Maestro** (`.xcs`)
+  - **Beam Saw** PTX v1.09 (`.ptx`) & generic structured saw list (`.saw`)
+- **Endpoints:** `GET /api/v1/cutting/export/formats`, `GET /api/v1/cutting/export/:format/:batchId`, `POST /api/v1/cutting/export/:format`
+- **Tests:** `backend/src/cutting/post-processors/post-processors.spec.ts` (8 unit tests)
+- **Future enhancements:** Machine-specific tool library mapping, drilling/grooving op auto-generation from hardware rules, and real-controller CAM dry-run profiles.
 
 ---
 
