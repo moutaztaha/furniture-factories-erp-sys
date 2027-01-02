@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, BadRequestException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateSalesInvoiceDto } from './financials.dto';
 import { AccountingService } from '../accounting/accounting.service';
+import { GlSettingsService } from '../accounting/gl-settings.service';
 import { ProductionAccountingService } from '../accounting/production-accounting.service';
 import { SequenceService } from '../common/sequence.service';
 
@@ -12,6 +13,7 @@ export class FinancialsService {
     private accountingService: AccountingService,
     private productionAccounting: ProductionAccountingService,
     private readonly sequence: SequenceService,
+    private readonly glSettings: GlSettingsService,
   ) {}
 
   async findAllInvoices(tenantId: string) {
@@ -66,7 +68,8 @@ export class FinancialsService {
       };
     });
 
-    const taxAmount = dto.taxRate ? subtotal * (dto.taxRate / 100) : 0;
+    const taxRate = dto.taxRate ?? (await this.glSettings.getOrCreate(tenantId)).defaultVatRate;
+    const taxAmount = subtotal * (taxRate / 100);
     const discountAmount = dto.discountAmount || 0;
     const totalAmount = subtotal + taxAmount - discountAmount;
     const grossProfit = subtotal - totalCost - discountAmount;
@@ -80,7 +83,7 @@ export class FinancialsService {
         customerName: dto.customerName,
         dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
         subtotal,
-        taxRate: dto.taxRate || 0,
+        taxRate,
         taxAmount,
         discountAmount,
         totalAmount,
@@ -137,6 +140,9 @@ export class FinancialsService {
       throw new BadRequestException('Required accounting accounts missing. Please setup AR, Sales Revenue, COGS, and Inventory accounts.');
     }
 
+    const vatAccount =
+      invoice.taxAmount > 0 ? await this.glSettings.resolveAccount(tenantId, 'outputVat') : null;
+
     // 1. Revenue Entry
     const revJe = await this.accountingService.createJournalEntry(tenantId, {
       reference: `REV-${invoice.invoiceNo}`,
@@ -144,6 +150,7 @@ export class FinancialsService {
       lines: [
         { accountId: arAccount.id, debit: invoice.totalAmount, credit: 0 },
         { accountId: revAccount.id, debit: 0, credit: invoice.subtotal - invoice.discountAmount },
+        ...(vatAccount ? [{ accountId: vatAccount.id, debit: 0, credit: invoice.taxAmount }] : []),
       ]
     }, 'SALES_INVOICE', invoice.id);
 

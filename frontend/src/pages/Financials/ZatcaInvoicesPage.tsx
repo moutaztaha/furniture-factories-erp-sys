@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { zatcaApi, ZatcaInvoice } from '../../api/zatca';
+import QRCode from 'react-qr-code';
+import { zatcaApi, ZatcaConfig, ZatcaInvoice } from '../../api/zatca';
 import { financialsApi, SalesInvoice } from '../../api/financials';
 import './FinancialStyles.css';
 
@@ -14,6 +15,7 @@ const STATUS_COLORS: Record<string, string> = {
 export const ZatcaInvoicesPage: React.FC = () => {
   const [zatcaInvoices, setZatcaInvoices] = useState<ZatcaInvoice[]>([]);
   const [salesInvoices, setSalesInvoices] = useState<SalesInvoice[]>([]);
+  const [config, setConfig] = useState<ZatcaConfig | null>(null);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<string | null>(null);
@@ -22,10 +24,12 @@ export const ZatcaInvoicesPage: React.FC = () => {
 
   const fetchData = async () => {
     try {
-      const [zatca, sales] = await Promise.all([
+      const [zatca, sales, zatcaConfig] = await Promise.all([
         zatcaApi.findAll(filterStatus || undefined),
         financialsApi.getInvoices(),
+        zatcaApi.getConfig(),
       ]);
+      setConfig(zatcaConfig);
       setZatcaInvoices(zatca);
       setSalesInvoices(sales);
     } catch (err) {
@@ -55,19 +59,33 @@ export const ZatcaInvoicesPage: React.FC = () => {
   const handleSubmit = async (zatcaInvoiceId: string) => {
     setSubmitting(zatcaInvoiceId);
     try {
-      await zatcaApi.submit(zatcaInvoiceId);
-      toast.success('Submitted to ZATCA (sandbox)');
-      fetchData();
+      const submitted = await zatcaApi.submit(zatcaInvoiceId);
+      if (submitted.status === 'REJECTED') {
+        toast.error('ZATCA rejected the e-invoice. See its details, correct the data and generate a new one.');
+      } else if (submitted.status === 'CLEARED' && !submitted.clearedXml) {
+        toast.error('ZATCA cleared the e-invoice, but did not return it. Submit it again to get it.');
+      } else {
+        toast.success(submitted.status === 'CLEARED' ? 'Cleared by ZATCA' : 'Reported to ZATCA');
+      }
     } catch (err: any) {
       toast.error(err.response?.data?.message || 'Submission failed');
     } finally {
+      fetchData(); // a failed attempt is stored too
       setSubmitting(null);
     }
   };
 
-  // Find posted invoices that don't have a ZATCA record yet
+  // Posted invoices without an issued e-invoice. A rejected one is replaced by a new one.
   const postedWithoutZatca = salesInvoices.filter(
-    (si) => si.status !== 'DRAFT' && !zatcaInvoices.find((z) => z.salesInvoiceId === si.id),
+    (si) =>
+      si.status !== 'DRAFT' &&
+      si.status !== 'VOID' &&
+      !zatcaInvoices.find(
+        (z) =>
+          z.salesInvoiceId === si.id &&
+          z.status !== 'REJECTED' &&
+          z.environment === config?.environment,
+      ),
   );
 
   if (loading) {
@@ -180,7 +198,7 @@ export const ZatcaInvoicesPage: React.FC = () => {
                   </td>
                   <td>{new Date(zi.createdAt).toLocaleDateString()}</td>
                   <td style={{ display: 'flex', gap: 6 }}>
-                    {zi.status === 'PENDING' && (
+                    {(zi.status === 'PENDING' || (zi.status === 'CLEARED' && !zi.clearedXml)) && (
                       <button
                         className="btn btn-outline btn-sm"
                         onClick={() => handleSubmit(zi.id)}
@@ -270,11 +288,10 @@ export const ZatcaInvoicesPage: React.FC = () => {
                   gap: 16,
                 }}
               >
-                <img
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(selectedInvoice.qrCode)}`}
-                  alt="ZATCA QR Code"
-                  style={{ width: 120, height: 120, borderRadius: 8, background: '#fff', padding: 4 }}
-                />
+                {/* Drawn here: the code holds invoice data. The signed ones are long, so keep it large. */}
+                <div style={{ background: '#fff', padding: 12, borderRadius: 8, flexShrink: 0 }}>
+                  <QRCode value={selectedInvoice.qrCode} size={220} title="ZATCA QR Code" />
+                </div>
                 <code
                   style={{
                     fontSize: '0.65rem',

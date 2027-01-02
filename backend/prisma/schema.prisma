@@ -2510,6 +2510,11 @@ model ZatcaConfig {
   complianceRequestId String?
   productionRequestId String?
   isProductionCsid    Boolean  @default(false)
+  // Onboarding in progress: moves to the fields above with the production credentials
+  pendingEnvironment   String?
+  pendingPrivateKeyPem String?
+  complianceToken      String?
+  complianceSecret     String?
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 
@@ -2525,8 +2530,8 @@ model ZatcaInvoice {
   previousHash     String
   qrCode           String
   xmlContent       String
+  environment      String    @default("NON_PRODUCTION")
   invoiceSubType   String    @default("SIMPLIFIED")
-  isSigned         Boolean   @default(false)
   validationReport Json?
   clearedXml       String?
   status           String    @default("PENDING")

@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios';
 import api from './client';
 
 export type ZatcaEnvironment = 'NON_PRODUCTION' | 'SIMULATION' | 'PRODUCTION';
@@ -26,6 +27,7 @@ export interface ZatcaConfig {
   hasPrivateKey?: boolean;
   hasCsidSecret?: boolean;
   hasCertificate?: boolean;
+  pendingEnvironment?: ZatcaEnvironment | null;
   isOnboarded?: boolean;
 }
 
@@ -39,13 +41,17 @@ export interface ZatcaInvoice {
   xmlContent?: string;
   clearedXml?: string | null;
   invoiceSubType?: ZatcaInvoiceSubType;
-  isSigned?: boolean;
+  environment?: ZatcaEnvironment;
   validationReport?: any;
   status: 'PENDING' | 'REPORTED' | 'CLEARED' | 'REJECTED';
   zatcaResponse?: any;
   submittedAt?: string;
   createdAt: string;
 }
+
+// The client repeats a failed request, and queues it when offline. ZATCA takes an OTP only once, and the
+// user decides when to submit an invoice again.
+const once = { _noRetry: true, _skipQueue: true } as AxiosRequestConfig;
 
 export const zatcaApi = {
   getConfig: async () => {
@@ -69,11 +75,11 @@ export const zatcaApi = {
     return res.data as { csrPem: string; environment: ZatcaEnvironment; hasPrivateKey: boolean };
   },
   onboardCompliance: async (otp: string) => {
-    const res = await api.post('/zatca/onboard/compliance', { otp });
+    const res = await api.post('/zatca/onboard/compliance', { otp }, once);
     return res.data as { requestId: string; isProductionCsid: boolean; config: ZatcaConfig };
   },
   onboardProduction: async () => {
-    const res = await api.post('/zatca/onboard/production');
+    const res = await api.post('/zatca/onboard/production', undefined, once);
     return res.data as { requestId: string; isProductionCsid: boolean; config: ZatcaConfig };
   },
   generate: async (salesInvoiceId: string, invoiceSubType?: ZatcaInvoiceSubType) => {
@@ -88,7 +94,7 @@ export const zatcaApi = {
     return res.data;
   },
   submit: async (zatcaInvoiceId: string) => {
-    const res = await api.post(`/zatca/submit/${zatcaInvoiceId}`);
+    const res = await api.post(`/zatca/submit/${zatcaInvoiceId}`, undefined, once);
     return res.data as ZatcaInvoice;
   },
   findAll: async (status?: string) => {

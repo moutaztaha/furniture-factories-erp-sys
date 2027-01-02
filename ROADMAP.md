@@ -45,14 +45,15 @@ Every track below lists what exists today, what still needs to be built, where t
 
 ---
 
-## Track 5: ZATCA Phase 2 Live Fatoora Integration *(Completed)*
-- **Status:** **Done!** Integrated [`fatoority`](https://github.com/mqqz/fatoority) (`v0.9.0`) in PR #7 with:
+## Track 5: ZATCA Phase 2 Live Fatoora Integration *(Backend done, screens and credit notes open)*
+- **Status:** Integrated [`fatoority`](https://github.com/mqqz/fatoority) (`v0.9.0`) in PR #7 with:
   - CSR & ECDSA key generation (`POST /api/v1/zatca/onboard/csr`)
   - Compliance & Production CSID onboarding (`POST /api/v1/zatca/onboard/compliance`, `POST /api/v1/zatca/onboard/production`)
   - UBL 2.1 XML signing, canonical hash chaining (`ICV` / `PIH`), and local 257-rule validation (`POST /api/v1/zatca/validate/:id`)
   - Live Fatoora reporting & clearance submission with `ClearanceDisabledError` fallback
   - Secret masking on `GET /api/v1/zatca/config` and unit/WASM tests in `backend/src/zatca/zatca.service.spec.ts`
-- **Future enhancements:** Frontend onboarding wizard UI in `ZatcaInvoicesPage.tsx` and live Fatoora sandbox integration tests.
+- **How to use it:** Save the seller details, then call `onboard/csr`, `onboard/compliance` (with the OTP of the Fatoora portal) and `onboard/production`, which also sends ZATCA's compliance samples. E-invoices can be issued after that. Use `SIMULATION` for tests: the developer sandbox (`NON_PRODUCTION`) can rehearse the onboarding, but its certificate does not fit your key, so it cannot issue.
+- **Future enhancements:** Frontend onboarding wizard and buyer details for standard invoices, credit and debit notes, encryption of the stored private key, a queue that reports simplified invoices within 24 hours, and live Fatoora integration tests.
 
 ---
 
