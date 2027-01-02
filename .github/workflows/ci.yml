@@ -29,6 +29,8 @@ jobs:
       - name: Test backend
         # excel-validation.spec.ts needs a database
         run: npm test --workspace=backend -- --testPathIgnorePatterns excel-validation
+      - name: Test frontend
+        run: npm test --workspace=frontend
 
   docker-smoke:
     runs-on: ubuntu-latest

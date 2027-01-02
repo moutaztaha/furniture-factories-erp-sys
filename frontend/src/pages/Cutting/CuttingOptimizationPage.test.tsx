@@ -12,6 +12,7 @@ const mockGenerateBom = vi.fn();
 
 vi.mock('../../api/client', () => ({
   default: {
+    defaults: { baseURL: '/api/v1' },
     get: (path: string) => mockGetOrders(path),
   },
 }));
